@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Brand & Accent Colors */
+  --color-doom-green: #0B4F2E;
+  --color-on-doom-green: #FFFFFF;
+  --color-emerald-bright: #22B56B;
+  --color-on-emerald-bright: #051F11;
+  --color-armor-silver: #C4CBD2;
+  --color-on-armor-silver: #121518;
+  --color-leather-brown: #8C4F23;
+  --color-on-leather-brown: #FFFFFF;
+  --color-leather-gold: #C98A4B;
+  --color-on-leather-gold: #1C1108;
+  --color-metallic-grey: #24292E;
+  --color-on-metallic-grey: #E6EBF0;
+  --color-metallic-border: #485058;
+
+  /* Dark Theme Semantic Tokens */
+  --color-dark-primary: #22B56B;
+  --color-dark-on-primary: #051F11;
+  --color-dark-primary-container: #0B4F2E;
+  --color-dark-on-primary-container: #9BE5BC;
+  --color-dark-secondary: #C98A4B;
+  --color-dark-on-secondary: #1C1108;
+  --color-dark-secondary-container: #6B3B17;
+  --color-dark-on-secondary-container: #F5DEC9;
+  --color-dark-tertiary: #C4CBD2;
+  --color-dark-on-tertiary: #121518;
+  --color-dark-tertiary-container: #373E45;
+  --color-dark-on-tertiary-container: #E6EBF0;
+  --color-dark-background: #121518;
+  --color-dark-on-background: #E6EBF0;
+  --color-dark-surface: #121518;
+  --color-dark-surface-dim: #121518;
+  --color-dark-surface-bright: #373E45;
+  --color-dark-surface-container-lowest: #0B0D0F;
+  --color-dark-surface-container-low: #1A1E22;
+  --color-dark-surface-container: #20252A;
+  --color-dark-surface-container-high: #2A3036;
+  --color-dark-surface-container-highest: #343B42;
+  --color-dark-on-surface: #E6EBF0;
+  --color-dark-surface-variant: #3C444C;
+  --color-dark-on-surface-variant: #B8C0C8;
+  --color-dark-outline: #88919A;
+  --color-dark-outline-variant: #485058;
+
+  /* Border Radius */
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-DEFAULT: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-page-margin: 32px;
+
+  /* Font Families */
+  --font-display: "Archivo", sans-serif;
+  --font-headline: "Archivo", sans-serif;
+  --font-title: "Archivo", sans-serif;
+  --font-body: "Commissioner", sans-serif;
+  --font-label: "Spline Sans Mono", monospace;
+
+  /* Font Sizes */
+  --text-display-lg: 4rem;
+  --text-display-lg--line-height: 4.25rem;
+  --text-display-lg--letter-spacing: -1.5px;
+  --text-display-lg--font-weight: 900;
+
+  --text-display-lg-mobile: 2rem;
+  --text-display-lg-mobile--line-height: 2.25rem;
+  --text-display-lg-mobile--letter-spacing: -0.75px;
+  --text-display-lg-mobile--font-weight: 900;
+
+  --text-display-md: 2.75rem;
+  --text-display-md--line-height: 3rem;
+  --text-display-md--letter-spacing: -1px;
+  --text-display-md--font-weight: 800;
+
+  --text-display-md-mobile: 1.75rem;
+  --text-display-md-mobile--line-height: 2rem;
+  --text-display-md-mobile--letter-spacing: -0.5px;
+  --text-display-md-mobile--font-weight: 800;
+
+  --text-headline-lg: 2rem;
+  --text-headline-lg--line-height: 2.375rem;
+  --text-headline-lg--letter-spacing: -0.5px;
+  --text-headline-lg--font-weight: 800;
+
+  --text-headline-md: 1.5rem;
+  --text-headline-md--line-height: 1.875rem;
+  --text-headline-md--letter-spacing: -0.25px;
+  --text-headline-md--font-weight: 700;
+
+  --text-title-lg: 1.25rem;
+  --text-title-lg--line-height: 1.625rem;
+  --text-title-lg--letter-spacing: 0px;
+  --text-title-lg--font-weight: 700;
+
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 0.9375rem;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.5px;
+  --text-label-lg--font-weight: 700;
+
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--letter-spacing: 0.5px;
+  --text-label-md--font-weight: 700;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--letter-spacing: 0.75px;
+  --text-label-sm--font-weight: 600;
+
+  /* Transitions */
+  --duration-snap: 100ms;
+  --duration-card-enter: 200ms;
+  --duration-sticker-pop: 150ms;
+  --ease-snap: ease-out;
+  --ease-card-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sticker-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@layer base {
+  html {
+    background-color: #0B0D0F;
+    color: #E6EBF0;
+    font-family: "Commissioner", sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0B0D0F;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 75% 12%, rgba(34, 181, 107, 0.16), transparent 60%),
+      radial-gradient(ellipse 65% 45% at 15% 28%, rgba(196, 203, 210, 0.08), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 50% 62%, rgba(11, 79, 46, 0.22), transparent 65%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.doom-vignette {
+  background: radial-gradient(circle at 50% 38%, transparent 32%, rgba(5, 7, 8, 0.72) 78%, rgba(5, 7, 8, 0.96) 100%);
+}
+
+@keyframes hit-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75) rotate(-5deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(-3deg);
+  }
+}
+
+@keyframes hit-pop-right {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75) rotate(5deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(3deg);
+  }
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hit-left {
+  animation: hit-pop-right 180ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-hit-right {
+  animation: hit-pop 180ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-card-enter {
+  animation: card-enter 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hit-left,
+  .animate-hit-right,
+  .animate-card-enter {
+    animation: none;
+  }
+}

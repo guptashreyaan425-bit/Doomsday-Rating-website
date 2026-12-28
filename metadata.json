@@ -1,0 +1,6 @@
+{
+  "name": "DOOMSDAY // VERDICT",
+  "description": "Avengers: Doomsday community reviews, 5-star ratings, multiverse wishlists, and interactive Battleworld clash arena.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
