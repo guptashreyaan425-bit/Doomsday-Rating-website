@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "Verdict": {
+      "title": "Verdict",
+      "description": "A public community movie verdict for Avengers: Doomsday. Contains no PII (no email, phone, or address).",
+      "type": "object",
+      "properties": {
+        "handle": {
+          "type": "string",
+          "description": "Public display handle prefixed with @.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^@[a-zA-Z0-9._-]+$"
+        },
+        "meta": {
+          "type": "string",
+          "description": "Short metadata label shown beneath the handle.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "rating": {
+          "type": "number",
+          "description": "Whole-number star rating from 1 to 5."
+        },
+        "body": {
+          "type": "string",
+          "description": "Main review feedback text.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "wishlist": {
+          "type": "string",
+          "description": "Optional uppercase Doomsday scene wish.",
+          "maxLength": 240
+        },
+        "spoiler": {
+          "type": "boolean",
+          "description": "Whether the verdict contains spoilers."
+        },
+        "cosigns": {
+          "type": "number",
+          "description": "Total number of co-sign votes from verified users."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Short badge label shown in card footer.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "accent": {
+          "type": "string",
+          "description": "Visual accent token for the card.",
+          "enum": ["green", "gold"]
+        },
+        "surface": {
+          "type": "string",
+          "description": "Visual surface token for the card.",
+          "enum": ["metallic", "container"]
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created the verdict.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (request.time)."
+        }
+      },
+      "required": [
+        "handle",
+        "meta",
+        "rating",
+        "body",
+        "wishlist",
+        "spoiler",
+        "cosigns",
+        "tag",
+        "accent",
+        "surface",
+        "authorUid",
+        "createdAt"
+      ]
+    },
+    "Cosign": {
+      "title": "Cosign",
+      "description": "Per-user co-sign vote record stored under a verdict to prevent duplicate voting and enforce atomic counter sync.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the voter; must match document ID and request.auth.uid.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verdictId": {
+          "type": "string",
+          "description": "Parent verdict document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned vote timestamp (request.time)."
+        }
+      },
+      "required": ["userId", "verdictId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/verdicts/{verdictId}": {
+      "schema": { "$ref": "#/entities/Verdict" },
+      "description": "Publicly readable community verdicts. Verified signed-in users can create verdicts, atomically toggle their own co-sign count via the cosigns subcollection, and delete only their own verdicts."
+    },
+    "/verdicts/{verdictId}/cosigns/{userId}": {
+      "schema": { "$ref": "#/entities/Cosign" },
+      "description": "Individual user co-sign vote marker synced atomically with the parent verdict's cosigns counter."
+    }
+  }
+}

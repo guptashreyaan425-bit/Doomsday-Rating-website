@@ -7,10 +7,13 @@ interface CommunityFeedProps {
   filter: FilterMode;
   onFilterChange: (mode: FilterMode) => void;
   votedIds: string[];
+  currentUserUid: string | null;
   onToggleCosign: (id: string) => void;
   onDeleteReview: (id: string) => void;
   isLoading: boolean;
   loadError: string | null;
+  actionError: string | null;
+  onDismissActionError: () => void;
   onRetryLoad: () => void;
 }
 
@@ -26,10 +29,13 @@ export function CommunityFeed({
   filter,
   onFilterChange,
   votedIds,
+  currentUserUid,
   onToggleCosign,
   onDeleteReview,
   isLoading,
   loadError,
+  actionError,
+  onDismissActionError,
   onRetryLoad,
 }: CommunityFeedProps) {
   const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
@@ -105,6 +111,22 @@ export function CommunityFeed({
         </div>
       )}
 
+      {actionError && (
+        <div
+          role="alert"
+          className="bg-leather-brown/20 border-2 border-leather-brown rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+        >
+          <p className="font-body text-body-md text-dark-on-surface">{actionError}</p>
+          <button
+            type="button"
+            onClick={onDismissActionError}
+            className="font-label text-label-sm bg-leather-brown text-on-leather-brown px-gutter-md py-gutter-xs rounded-sm uppercase cursor-pointer whitespace-nowrap"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Feed List */}
       <div className="flex flex-col gap-gutter-lg">
         {isLoading ? (
@@ -116,18 +138,22 @@ export function CommunityFeed({
         ) : filteredReviews.length === 0 ? (
           <div className="bg-metallic-grey border-2 border-metallic-border rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-sm shadow-[4px_4px_0px_#0B4F2E]">
             <p className="font-headline text-title-lg text-dark-on-surface uppercase">
-              No verdicts match this filter
+              {reviews.length === 0 ? 'No verdicts published yet' : 'No verdicts match this filter'}
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
-              Switch filters or drop your own take to start the thread.
+              {reviews.length === 0
+                ? 'Be the first to drop a rating and wish for Avengers: Doomsday.'
+                : 'Switch filters or drop your own take to start the thread.'}
             </p>
-            <button
-              type="button"
-              onClick={() => onFilterChange('all')}
-              className="mt-gutter-xs font-label text-label-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-xs rounded-sm uppercase cursor-pointer"
-            >
-              Show All Verdicts
-            </button>
+            {reviews.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onFilterChange('all')}
+                className="mt-gutter-xs font-label text-label-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-xs rounded-sm uppercase cursor-pointer"
+              >
+                Show All Verdicts
+              </button>
+            )}
           </div>
         ) : (
           filteredReviews.map((review) => {
@@ -264,7 +290,7 @@ export function CommunityFeed({
                     >
                       {review.tag}
                     </span>
-                    {review.isUserPost && (
+                    {Boolean(currentUserUid && review.authorUid === currentUserUid) && (
                       <button
                         type="button"
                         onClick={() => onDeleteReview(review.id)}

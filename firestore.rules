@@ -1,0 +1,162 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidVerdict(data) {
+      return data.keys().hasAll([
+          'handle', 'meta', 'rating', 'body', 'wishlist', 'spoiler',
+          'cosigns', 'tag', 'accent', 'surface', 'authorUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'handle', 'meta', 'rating', 'body', 'wishlist', 'spoiler',
+          'cosigns', 'tag', 'accent', 'surface', 'authorUid', 'createdAt'
+        ])
+        && data.handle is string
+        && data.handle.size() >= 2
+        && data.handle.size() <= 32
+        && data.handle.matches('^@[a-zA-Z0-9._-]+$')
+        && data.meta is string
+        && data.meta.size() >= 1
+        && data.meta.size() <= 40
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 1000
+        && data.wishlist is string
+        && data.wishlist.size() <= 240
+        && data.spoiler is bool
+        && data.cosigns is int
+        && data.cosigns >= 0
+        && data.tag is string
+        && data.tag.size() >= 1
+        && data.tag.size() <= 24
+        && data.accent in ['green', 'gold']
+        && data.surface in ['metallic', 'container']
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCosign(data, verdictId, userId) {
+      return data.keys().hasAll(['userId', 'verdictId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'verdictId', 'createdAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.verdictId is string
+        && isValidId(data.verdictId)
+        && data.verdictId == verdictId
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function cosignPath(verdictId, userId) {
+      return /databases/$(database)/documents/verdicts/$(verdictId)/cosigns/$(userId);
+    }
+
+    function isAtomicCosignAdd(verdictId) {
+      return !exists(cosignPath(verdictId, request.auth.uid))
+        && existsAfter(cosignPath(verdictId, request.auth.uid))
+        && incoming().cosigns == existing().cosigns + 1;
+    }
+
+    function isAtomicCosignRemove(verdictId) {
+      return exists(cosignPath(verdictId, request.auth.uid))
+        && !existsAfter(cosignPath(verdictId, request.auth.uid))
+        && incoming().cosigns == existing().cosigns - 1;
+    }
+
+    // --- Public Community Verdicts (No PII stored) ---
+    match /verdicts/{verdictId} {
+      // Public read for all visitors; list queries must be bounded with limit(<= 100)
+      allow get: if isValidId(verdictId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      // Verified signed-in users can publish their own verdict with cosigns == 0 and server time
+      allow create: if isVerifiedUser()
+        && isValidId(verdictId)
+        && isValidVerdict(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().cosigns == 0
+        && incoming().createdAt == request.time;
+
+      // Action-based update: only atomic +1/-1 cosign count toggle is allowed
+      allow update: if isVerifiedUser()
+        && isValidId(verdictId)
+        && isValidVerdict(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['cosigns'])
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && (isAtomicCosignAdd(verdictId) || isAtomicCosignRemove(verdictId));
+
+      // Only the author can delete their own verdict
+      allow delete: if isVerifiedUser()
+        && isValidId(verdictId)
+        && existing().authorUid == request.auth.uid;
+
+      // --- Master-Gated Co-sign Vote Markers (per-user isolation) ---
+      match /cosigns/{userId} {
+        allow get: if isSignedIn()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && resource.data.userId == request.auth.uid;
+
+        // Atomic create synced with parent verdict's cosigns + 1
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && isValidCosign(incoming(), verdictId, userId)
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns
+             == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns + 1;
+
+        allow update: if false;
+
+        // Atomic delete synced with parent verdict's cosigns - 1
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns
+             == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns - 1;
+      }
+    }
+  }
+}

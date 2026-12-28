@@ -17,6 +17,7 @@ export interface Review {
   accent: 'green' | 'gold';
   surface: 'metallic' | 'container';
   isUserPost?: boolean;
+  authorUid?: string;
   createdAt: number;
 }
 

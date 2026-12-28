@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { Loader2, Send, Sparkles, Star } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { Loader2, LogOut, Send, Sparkles, Star } from 'lucide-react';
 import { QUICK_WISHES, VERDICT_LABELS } from '../data/seed';
+import { VERDICT_CONSTRAINTS } from '../lib/firebase';
 
 export interface NewReviewInput {
   handle: string;
@@ -11,10 +13,41 @@ export interface NewReviewInput {
 }
 
 interface VerdictFormProps {
+  user: User | null;
+  authReady: boolean;
+  isSigningIn: boolean;
+  authError: string | null;
+  onSignIn: () => Promise<void>;
+  onSignOut: () => Promise<void>;
   onAddReview: (review: NewReviewInput) => Promise<void>;
 }
 
-export function VerdictForm({ onAddReview }: VerdictFormProps) {
+function suggestHandle(user: User | null): string {
+  const base = (user?.displayName || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+  const trimmed = base.slice(0, VERDICT_CONSTRAINTS.handleMaxLength - 1);
+  return trimmed ? `@${trimmed}` : '';
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+export function VerdictForm({
+  user,
+  authReady,
+  isSigningIn,
+  authError,
+  onSignIn,
+  onSignOut,
+  onAddReview,
+}: VerdictFormProps) {
   const [selectedRating, setSelectedRating] = useState(5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [handle, setHandle] = useState('');
@@ -29,6 +62,13 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (user && !handle.trim()) {
+      const suggested = suggestHandle(user);
+      if (suggested) setHandle(suggested);
+    }
+  }, [user, handle]);
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
@@ -38,22 +78,54 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    if (!user) {
+      setSubmitError('Sign in with Google first to publish your verdict.');
+      return;
+    }
+
+    const rawHandle = handle.trim();
+    const formattedHandle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
+    if (
+      formattedHandle.length < VERDICT_CONSTRAINTS.handleMinLength ||
+      formattedHandle.length > VERDICT_CONSTRAINTS.handleMaxLength ||
+      !VERDICT_CONSTRAINTS.handlePattern.test(formattedHandle)
+    ) {
+      setSubmitError(
+        'Handle must be 1–31 characters using only letters, numbers, dots, underscores, or hyphens.'
+      );
+      return;
+    }
+
     const trimmedFeedback = feedback.trim();
-    if (!trimmedFeedback || isSubmitting) return;
+    if (
+      trimmedFeedback.length < VERDICT_CONSTRAINTS.bodyMinLength ||
+      trimmedFeedback.length > VERDICT_CONSTRAINTS.bodyMaxLength
+    ) {
+      setSubmitError('Review feedback must be between 1 and 1,000 characters.');
+      return;
+    }
+
+    const trimmedWishlist = wishlist.trim();
+    if (trimmedWishlist.length > VERDICT_CONSTRAINTS.wishlistMaxLength) {
+      setSubmitError('Wishlist must be 240 characters or fewer.');
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError(null);
+    setToastVisible(false);
 
     try {
       await onAddReview({
-        handle: handle.trim() || '@doom_enjoyer',
+        handle: formattedHandle,
         rating: selectedRating,
         body: trimmedFeedback,
-        wishlist: wishlist.trim(),
+        wishlist: trimmedWishlist,
         spoiler,
       });
 
-      setHandle('');
       setFeedback('');
       setWishlist('');
       setSpoiler(false);
@@ -65,7 +137,7 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
       toastTimerRef.current = window.setTimeout(() => setToastVisible(false), 3600);
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Could not publish your verdict. Please try again.';
+        err instanceof Error ? err.message : 'Verdict not published. Please try again.';
       setSubmitError(message);
     } finally {
       setIsSubmitting(false);
@@ -88,6 +160,58 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
             LIVE FEED
           </span>
         </div>
+
+        {/* Auth bar inside form (does not hide the public website) */}
+        {authReady && (
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm bg-dark-surface-container-lowest border border-metallic-border rounded-sm px-gutter-md py-gutter-sm">
+            {user ? (
+              <>
+                <span className="font-label text-label-sm text-emerald-bright uppercase truncate">
+                  Ready to publish
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="inline-flex items-center gap-1 font-label text-label-sm text-dark-on-surface-variant hover:text-dark-secondary uppercase cursor-pointer whitespace-nowrap"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="font-label text-label-sm text-dark-on-surface-variant uppercase">
+                  Sign in to post &amp; co-sign
+                </span>
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => {
+                    setSubmitError(null);
+                    void onSignIn();
+                  }}
+                  className="inline-flex items-center gap-gutter-xs bg-white text-[#1f1f1f] border border-[#dadce0] hover:bg-[#f7f8f8] px-gutter-md py-1.5 rounded-sm font-label text-label-sm uppercase transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap"
+                >
+                  {isSigningIn ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <GoogleIcon />
+                  )}
+                  <span>Sign in with Google</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {authError && (
+          <p
+            role="alert"
+            className="font-label text-label-sm text-on-leather-brown bg-leather-brown border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-sm rounded-sm uppercase"
+          >
+            {authError}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-lg">
           {/* Interactive 5-Star Rating Component */}
@@ -147,6 +271,7 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
             <input
               type="text"
               required
+              maxLength={VERDICT_CONSTRAINTS.handleMaxLength}
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
               placeholder="@doom_enjoyer"
@@ -166,6 +291,7 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
             <textarea
               rows={3}
               required
+              maxLength={VERDICT_CONSTRAINTS.bodyMaxLength}
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               placeholder="How did RDJ as Doctor Doom hit? Drop your honest theater reaction..."
@@ -187,6 +313,7 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
                 <input
                   ref={wishlistInputRef}
                   type="text"
+                  maxLength={VERDICT_CONSTRAINTS.wishlistMaxLength}
                   value={wishlist}
                   onChange={(e) => setWishlist(e.target.value)}
                   placeholder="e.g. God Emperor Doom white suit reveal"
@@ -236,18 +363,37 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
           </div>
 
           {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full inline-flex items-center justify-center gap-gutter-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-lg py-gutter-md rounded-sm font-label text-label-lg uppercase tracking-wider shadow-[4px_4px_0px_#8C4F23] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#8C4F23] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-bright transition-transform duration-snap ease-snap cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-          >
-            {isSubmitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Send className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{isSubmitting ? 'Posting Verdict...' : 'Post Verdict'}</span>
-          </button>
+          {user ? (
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full inline-flex items-center justify-center gap-gutter-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-lg py-gutter-md rounded-sm font-label text-label-lg uppercase tracking-wider shadow-[4px_4px_0px_#8C4F23] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#8C4F23] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-bright transition-transform duration-snap ease-snap cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+            >
+              {isSubmitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{isSubmitting ? 'Posting Verdict...' : 'Post Verdict'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isSigningIn || !authReady}
+              onClick={() => {
+                setSubmitError(null);
+                void onSignIn();
+              }}
+              className="w-full inline-flex items-center justify-center gap-gutter-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-lg py-gutter-md rounded-sm font-label text-label-lg uppercase tracking-wider shadow-[4px_4px_0px_#8C4F23] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#8C4F23] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-bright transition-transform duration-snap ease-snap cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+            >
+              {isSigningIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <GoogleIcon />
+              )}
+              <span>{isSigningIn ? 'Signing In...' : 'Sign in with Google to Post'}</span>
+            </button>
+          )}
 
           {submitError && (
             <p
@@ -263,7 +409,7 @@ export function VerdictForm({ onAddReview }: VerdictFormProps) {
               role="status"
               className="font-label text-label-md text-on-emerald-bright bg-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-sm rounded-sm text-center uppercase animate-card-enter"
             >
-              Verdict locked &amp; posted to the feed!
+              Verdict published live!
             </p>
           )}
         </form>
