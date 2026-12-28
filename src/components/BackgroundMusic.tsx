@@ -11,50 +11,81 @@ export function BackgroundMusic() {
     if (!audio) return;
 
     let cancelled = false;
+    let started = false;
     audio.volume = DEFAULT_VOLUME;
+    audio.muted = false;
 
-    const removeGestureListeners = () => {
-      window.removeEventListener('pointerdown', tryPlay);
-      window.removeEventListener('click', tryPlay);
-      window.removeEventListener('keydown', tryPlay);
-      window.removeEventListener('touchstart', tryPlay);
+    const removeAllListeners = () => {
+      audio.removeEventListener('loadeddata', attemptPlay);
+      audio.removeEventListener('canplay', attemptPlay);
+      audio.removeEventListener('canplaythrough', attemptPlay);
+      window.removeEventListener('pageshow', attemptPlay);
+      window.removeEventListener('focus', attemptPlay);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pointerdown', attemptPlay);
+      window.removeEventListener('click', attemptPlay);
+      window.removeEventListener('keydown', attemptPlay);
+      window.removeEventListener('touchstart', attemptPlay);
+      window.removeEventListener('wheel', attemptPlay);
     };
 
-    const tryPlay = () => {
-      if (cancelled || !audio.paused) {
-        if (!audio.paused) removeGestureListeners();
+    const attemptPlay = () => {
+      if (cancelled || started) return;
+      if (!audio.paused) {
+        started = true;
+        removeAllListeners();
         return;
       }
+
+      audio.muted = false;
+      audio.volume = DEFAULT_VOLUME;
       audio
         .play()
         .then(() => {
-          removeGestureListeners();
+          started = true;
+          if (!cancelled) removeAllListeners();
         })
         .catch(() => {
-          // Keep listeners attached until a browser-accepted user gesture starts playback
+          // Browsers block unmuted autoplay before interaction unless site sound is allowed
         });
     };
 
-    audio
-      .play()
-      .then(() => {
-        if (!cancelled) removeGestureListeners();
-      })
-      .catch(() => {
-        if (!cancelled) {
-          window.addEventListener('pointerdown', tryPlay, { passive: true });
-          window.addEventListener('click', tryPlay, { passive: true });
-          window.addEventListener('keydown', tryPlay, { passive: true });
-          window.addEventListener('touchstart', tryPlay, { passive: true });
-        }
-      });
+    const handleVisibility = () => {
+      if (!document.hidden) attemptPlay();
+    };
+
+    // Try playing immediately on load and as soon as audio data is ready
+    attemptPlay();
+    audio.addEventListener('loadeddata', attemptPlay);
+    audio.addEventListener('canplay', attemptPlay);
+    audio.addEventListener('canplaythrough', attemptPlay);
+    window.addEventListener('pageshow', attemptPlay);
+    window.addEventListener('focus', attemptPlay);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    // Fallback: start immediately on the earliest browser-accepted interaction
+    window.addEventListener('pointerdown', attemptPlay, { passive: true });
+    window.addEventListener('click', attemptPlay, { passive: true });
+    window.addEventListener('keydown', attemptPlay, { passive: true });
+    window.addEventListener('touchstart', attemptPlay, { passive: true });
+    window.addEventListener('wheel', attemptPlay, { passive: true });
 
     return () => {
       cancelled = true;
-      removeGestureListeners();
+      removeAllListeners();
       audio.pause();
     };
   }, []);
 
-  return <audio ref={audioRef} src={BGM_SRC} preload="auto" autoPlay loop aria-hidden="true" />;
+  return (
+    <audio
+      ref={audioRef}
+      src={BGM_SRC}
+      preload="auto"
+      autoPlay
+      loop
+      playsInline
+      aria-hidden="true"
+    />
+  );
 }
