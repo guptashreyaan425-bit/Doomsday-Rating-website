@@ -5,6 +5,7 @@ import { BattleArena } from './components/BattleArena';
 import { CinematicBackdrop } from './components/CinematicBackdrop';
 import { CinematicReveal } from './components/CinematicReveal';
 import { CommunityFeed } from './components/CommunityFeed';
+import { DoomArrivalIntro } from './components/DoomArrivalIntro';
 import { DoomPulse } from './components/DoomPulse';
 import { DoomVsThorPoll } from './components/DoomVsThorPoll';
 import { DoomWelcomeSplash } from './components/DoomWelcomeSplash';
@@ -60,6 +61,7 @@ export default function App() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [showDoomSplash, setShowDoomSplash] = useState(false);
+  const [showArrivalIntro, setShowArrivalIntro] = useState(true);
   const [battleStats, setBattleStats] = useState<BattleStats>(loadStoredBattle);
 
   useEffect(() => {
@@ -126,6 +128,10 @@ export default function App() {
 
   const handleCloseSplash = useCallback(() => {
     setShowDoomSplash(false);
+  }, []);
+
+  const handleCloseIntro = useCallback(() => {
+    setShowArrivalIntro(false);
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -270,6 +276,7 @@ export default function App() {
 
       <Footer />
       <BackgroundMusic />
+      {showArrivalIntro && <DoomArrivalIntro onClose={handleCloseIntro} />}
       <DoomWelcomeSplash
         user={user}
         visible={showDoomSplash}

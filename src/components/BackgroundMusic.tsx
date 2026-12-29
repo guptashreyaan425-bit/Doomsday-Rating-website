@@ -12,6 +12,7 @@ export function BackgroundMusic() {
 
     let cancelled = false;
     let started = false;
+    let pausedByIntro = false;
     audio.volume = DEFAULT_VOLUME;
     audio.muted = false;
 
@@ -30,7 +31,7 @@ export function BackgroundMusic() {
     };
 
     const attemptPlay = () => {
-      if (cancelled || started) return;
+      if (cancelled || started || pausedByIntro) return;
       if (!audio.paused) {
         started = true;
         removeAllListeners();
@@ -51,7 +52,19 @@ export function BackgroundMusic() {
     };
 
     const handleVisibility = () => {
-      if (!document.hidden) attemptPlay();
+      if (!document.hidden && !pausedByIntro) attemptPlay();
+    };
+
+    const handleIntroAudio = (event: Event) => {
+      const custom = event as CustomEvent<{ pausedByIntro?: boolean }>;
+      const nextPaused = Boolean(custom.detail?.pausedByIntro);
+      pausedByIntro = nextPaused;
+      if (nextPaused) {
+        audio.pause();
+      } else {
+        started = false;
+        attemptPlay();
+      }
     };
 
     // Try playing immediately on load and as soon as audio data is ready
@@ -62,6 +75,7 @@ export function BackgroundMusic() {
     window.addEventListener('pageshow', attemptPlay);
     window.addEventListener('focus', attemptPlay);
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('doomsday:intro-audio', handleIntroAudio);
 
     // Fallback: start immediately on the earliest browser-accepted interaction
     window.addEventListener('pointerdown', attemptPlay, { passive: true });
@@ -73,6 +87,7 @@ export function BackgroundMusic() {
     return () => {
       cancelled = true;
       removeAllListeners();
+      window.removeEventListener('doomsday:intro-audio', handleIntroAudio);
       audio.pause();
     };
   }, []);

@@ -1,0 +1,107 @@
+.doom-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #020403;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: introFade 4.5s ease forwards;
+}
+
+.doom-background {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center,
+      #173c27 0%,
+      #07130c 45%,
+      #000 100%);
+}
+
+.doom-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.doom-character {
+  width: min(75vw, 380px);
+  height: 65vh;
+  object-fit: contain;
+  animation: doomWalk 3.5s ease-out forwards;
+  filter: drop-shadow(0 0 30px #168b43);
+}
+
+.doom-content h1 {
+  color: #b8d5b9;
+  font-size: clamp(35px, 8vw, 75px);
+  letter-spacing: 12px;
+  margin: -15px 0 5px;
+  font-weight: 900;
+  animation: titleAppear 2s ease 1s both;
+}
+
+.doom-content p {
+  color: #54bd75;
+  letter-spacing: 6px;
+  font-size: 12px;
+  animation: titleAppear 2s ease 1.5s both;
+}
+
+.skip-button {
+  position: absolute;
+  z-index: 5;
+  top: 25px;
+  right: 25px;
+  background: transparent;
+  color: white;
+  border: 1px solid #528c60;
+  padding: 12px 20px;
+  cursor: pointer;
+  letter-spacing: 2px;
+}
+
+.skip-button:hover {
+  background: #174c2c;
+}
+
+@keyframes doomWalk {
+  from {
+    transform: translateX(-100vw) scale(.8);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes titleAppear {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes introFade {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; pointer-events: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doom-intro,
+  .doom-character,
+  .doom-content h1,
+  .doom-content p {
+    animation: none;
+  }
+}

@@ -6,7 +6,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { doc, getDocFromServer, initializeFirestore } from 'firebase/firestore';
 import defaultFirebaseConfig from '../../firebase-applet-config.json';
 
 const firebaseConfig = {
@@ -24,7 +24,11 @@ const databaseId =
   import.meta.env.VITE_FIREBASE_DATABASE_ID || defaultFirebaseConfig.firestoreDatabaseId;
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, databaseId);
+export const db = initializeFirestore(
+  app,
+  { experimentalForceLongPolling: true },
+  databaseId
+);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -137,11 +141,26 @@ export async function signOutUser(): Promise<void> {
 }
 
 async function testConnection(): Promise<void> {
+  const missingConfig =
+    !firebaseConfig.apiKey ||
+    !firebaseConfig.projectId ||
+    !firebaseConfig.appId ||
+    !databaseId;
+
+  if (missingConfig) {
+    console.error('Please check your Firebase configuration.');
+    return;
+  }
+
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(db, 'polls', 'doom_vs_thor'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const message = error instanceof Error ? error.message : String(error);
+    const isBrowserOffline =
+      typeof navigator !== 'undefined' && navigator.onLine === false;
+
+    if (!isBrowserOffline && message.includes('the client is offline')) {
+      console.warn('Firestore connection temporarily offline during startup; live listeners will retry automatically.');
     }
   }
 }
