@@ -12,6 +12,7 @@ import { DoomWelcomeSplash } from './components/DoomWelcomeSplash';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
+import { ThorThunderEffect, triggerThorThunder } from './components/ThorThunderEffect';
 import { TrailerSection } from './components/TrailerSection';
 import { VerdictForm } from './components/VerdictForm';
 import { useVerdictCollection } from './hooks/useVerdictCollection';
@@ -62,6 +63,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [showDoomSplash, setShowDoomSplash] = useState(false);
   const [showArrivalIntro, setShowArrivalIntro] = useState(true);
+  const [stormEnabled, setStormEnabled] = useState(true);
   const [battleStats, setBattleStats] = useState<BattleStats>(loadStoredBattle);
 
   useEffect(() => {
@@ -132,6 +134,21 @@ export default function App() {
 
   const handleCloseIntro = useCallback(() => {
     setShowArrivalIntro(false);
+    if (stormEnabled) {
+      window.setTimeout(() => {
+        triggerThorThunder({ intensity: 'storm', originX: 0.25 });
+      }, 120);
+    }
+  }, [stormEnabled]);
+
+  const handleToggleStorm = useCallback(() => {
+    setStormEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        triggerThorThunder({ intensity: 'heavy', originX: 0.28 });
+      }
+      return next;
+    });
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -190,7 +207,12 @@ export default function App() {
   return (
     <div id="top" className="relative min-h-screen flex flex-col text-dark-on-surface font-body selection:bg-emerald-bright selection:text-on-emerald-bright">
       <CinematicBackdrop />
-      <Navbar totalReviews={movie.reviews.length + trailer.reviews.length} />
+      <ThorThunderEffect enabled={stormEnabled && !showArrivalIntro} />
+      <Navbar
+        totalReviews={movie.reviews.length + trailer.reviews.length}
+        stormEnabled={stormEnabled}
+        onToggleStorm={handleToggleStorm}
+      />
 
       <main className="relative flex-1">
         <DoomVsThorPoll />

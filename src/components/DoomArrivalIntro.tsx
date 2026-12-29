@@ -88,7 +88,6 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
 
     const video = videoRef.current;
     const ambient = ambientRef.current;
-    const isDesktop = window.matchMedia('(min-width: 768px)').matches;
 
     if (video) {
       // Attempt unmuted autoplay first; gracefully fall back to muted autoplay so frame 1 always plays
@@ -112,7 +111,7 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
         });
     }
 
-    if (ambient && isDesktop) {
+    if (ambient) {
       ambient.muted = true;
       void ambient.play().catch(() => {});
     }
@@ -147,12 +146,8 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
       }
     }
 
-    // Keep soft blurred ambient backdrop synchronized on desktop
-    if (
-      ambient &&
-      window.matchMedia('(min-width: 768px)').matches &&
-      Math.abs(ambient.currentTime - video.currentTime) > 0.35
-    ) {
+    // Keep soft blurred ambient backdrop synchronized across all devices
+    if (ambient && Math.abs(ambient.currentTime - video.currentTime) > 0.35) {
       ambient.currentTime = video.currentTime;
     }
   };
@@ -171,29 +166,29 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Dr. Doom Has Arrived opening teaser video"
-      className={`fixed inset-0 z-[110] h-[100dvh] w-full flex flex-col items-center justify-center bg-[#020404] overflow-hidden transition-opacity duration-[420ms] ease-out ${
+      className={`fixed inset-0 z-[110] w-full h-full bg-[#020404] overflow-hidden transition-opacity duration-[420ms] ease-out ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100 animate-splash-fade'
       }`}
     >
-      {/* Desktop-only Full-Viewport Synchronized Blurred Ambient Projection */}
+      {/* Synchronized Blurred Ambient Projection (fills unused screen edges seamlessly on every device) */}
       <video
         ref={ambientRef}
         src={INTRO_VIDEO_SRC}
         muted
         playsInline
-        preload="metadata"
+        preload="auto"
         aria-hidden="true"
-        className="hidden md:block pointer-events-none fixed inset-0 w-full h-full object-cover scale-125 blur-[76px] opacity-42 saturate-150"
+        className="pointer-events-none fixed inset-0 w-full h-full object-cover scale-125 blur-[68px] opacity-48 saturate-150"
       />
 
-      {/* Desktop Atmospheric Depth, Scanlines, Film Grain & Edge Vignette */}
+      {/* Atmospheric Depth, Scanlines, Film Grain & Edge Vignette */}
       <div
         aria-hidden="true"
-        className="hidden md:block pointer-events-none fixed inset-0 bg-gradient-to-b from-[#020404]/85 via-transparent to-[#020404]/92"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#020404]/78 via-transparent to-[#020404]/86"
       />
       <div
         aria-hidden="true"
-        className="hidden md:block pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_32%,rgba(2,4,4,0.88)_100%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(2,4,4,0.82)_100%)]"
       />
       <div
         aria-hidden="true"
@@ -201,11 +196,56 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 cinema-grain opacity-35 md:opacity-60 z-10"
+        className="pointer-events-none fixed inset-0 cinema-grain opacity-35 md:opacity-55 z-10"
       />
 
+      {/* Exact-Aspect Maximum-Size Video Stage (identical uncropped framing on phone, tablet & PC) */}
+      <div className="fixed inset-0 z-20 flex items-center justify-center md:py-4 md:px-4">
+        <div className="relative flex items-center justify-center w-full h-full">
+          <video
+            ref={videoRef}
+            src={INTRO_VIDEO_SRC}
+            autoPlay
+            playsInline
+            preload="auto"
+            onLoadedMetadata={handleLoadedMetadata}
+            onTimeUpdate={handleTimeUpdate}
+            onEnded={handleClose}
+            onClick={needsTapToPlay ? handleManualPlay : toggleSound}
+            className="w-full h-full max-w-full max-h-full object-contain cursor-pointer drop-shadow-[0_24px_80px_rgba(0,0,0,0.95)]"
+          />
+
+          {/* Subtle Top & Bottom Contrast Scrims for legible overlaid controls & title */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 via-black/30 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/82 via-black/35 to-transparent"
+          />
+
+          {/* Fallback Play Button only if browser blocked even muted autoplay */}
+          {needsTapToPlay && (
+            <button
+              type="button"
+              onClick={handleManualPlay}
+              aria-label="Play Dr. Doom intro video"
+              className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-xs text-white cursor-pointer"
+            >
+              <span className="w-16 h-16 rounded-full bg-emerald-bright text-on-emerald-bright flex items-center justify-center shadow-[0_0_36px_rgba(34,181,107,0.6)]">
+                <Play className="w-7 h-7 fill-current ml-0.5" aria-hidden="true" />
+              </span>
+              <span className="font-label text-label-sm uppercase tracking-[0.22em]">
+                Play With Sound
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Top Theatrical Control Bar (safe-area aware on notched phones) */}
-      <div className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between gap-gutter-sm md:gap-gutter-md px-gutter-md md:px-page-margin pt-[max(0.875rem,env(safe-area-inset-top))] pb-gutter-sm md:py-gutter-md">
+      <div className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between gap-gutter-sm md:gap-gutter-md px-gutter-md md:px-page-margin pt-[max(0.875rem,env(safe-area-inset-top))] pb-gutter-sm md:py-gutter-md">
         <div className="flex items-center gap-3 min-w-0">
           <span className="hidden sm:inline-block h-px w-8 bg-emerald-bright/80" aria-hidden="true" />
           <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] sm:tracking-[0.28em] text-armor-silver/95 truncate drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
@@ -235,7 +275,7 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex items-center gap-1.5 px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-sm bg-black/50 md:bg-white/10 hover:bg-emerald-bright text-white hover:text-on-emerald-bright border border-white/35 hover:border-emerald-bright font-label text-label-sm uppercase tracking-wider backdrop-blur-md transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-emerald-bright"
+            className="inline-flex items-center gap-1.5 px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-sm bg-black/55 hover:bg-emerald-bright text-white hover:text-on-emerald-bright border border-white/35 hover:border-emerald-bright font-label text-label-sm uppercase tracking-wider backdrop-blur-md transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-emerald-bright"
           >
             <span>Skip Video</span>
             <FastForward className="w-4 h-4" aria-hidden="true" />
@@ -243,87 +283,36 @@ export function DoomArrivalIntro({ onClose }: DoomArrivalIntroProps) {
         </div>
       </div>
 
-      {/* Main Video Stage: Edge-to-Edge Fullscreen on Mobile, Framed IMAX Vertical Theater on Desktop */}
-      <div className="relative z-20 flex flex-col items-center justify-center w-full h-full md:px-gutter-md md:pt-16 md:pb-12 md:gap-gutter-md">
-        <div className="relative w-full h-full md:flex md:items-center md:justify-center md:max-w-[440px] md:h-full md:max-h-[76vh]">
-          {/* Desktop-only Ambient Screen Backlight Halo */}
-          <div
-            aria-hidden="true"
-            className="hidden md:block pointer-events-none absolute -inset-6 rounded-2xl bg-gradient-to-b from-emerald-bright/30 via-[#38BDF8]/18 to-doom-green/35 blur-3xl animate-cinema-aura"
-          />
-
-          <div className="relative w-full h-full md:w-auto md:h-full md:aspect-[9/16] md:max-w-full md:p-[1.5px] md:rounded-md md:bg-gradient-to-b md:from-armor-silver/60 md:via-emerald-bright/65 md:to-doom-green/80 md:shadow-[0_32px_110px_rgba(0,0,0,0.98),0_0_64px_rgba(34,181,107,0.28)]">
-            <div className="relative w-full h-full md:rounded-[5px] overflow-hidden bg-black">
-              <video
-                ref={videoRef}
-                src={INTRO_VIDEO_SRC}
-                autoPlay
-                playsInline
-                preload="auto"
-                onLoadedMetadata={handleLoadedMetadata}
-                onTimeUpdate={handleTimeUpdate}
-                onEnded={handleClose}
-                onClick={needsTapToPlay ? handleManualPlay : toggleSound}
-                className="w-full h-full object-cover cursor-pointer"
-              />
-
-              {/* Top & Bottom Contrast Scrims for legible overlay controls and title */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/75 md:from-black/35 md:to-black/55"
-              />
-
-              {/* Fallback Play Button only if browser blocked even muted autoplay */}
-              {needsTapToPlay && (
-                <button
-                  type="button"
-                  onClick={handleManualPlay}
-                  aria-label="Play Dr. Doom intro video"
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-xs text-white cursor-pointer"
-                >
-                  <span className="w-16 h-16 rounded-full bg-emerald-bright text-on-emerald-bright flex items-center justify-center shadow-[0_0_36px_rgba(34,181,107,0.6)]">
-                    <Play className="w-7 h-7 fill-current ml-0.5" aria-hidden="true" />
-                  </span>
-                  <span className="font-label text-label-sm uppercase tracking-[0.22em]">
-                    Play With Sound
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Iconic Theatrical Arrival Title & Timer (overlaid at bottom on mobile, below frame on desktop) */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 md:static flex flex-col items-center text-center gap-1.5 px-gutter-md pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-0 pointer-events-none animate-cinema-hero-in">
-          <h1 className="font-display text-[clamp(1.65rem,6.5vw,3rem)] md:text-[clamp(1.85rem,3.6vw,3rem)] leading-none font-black uppercase tracking-[0.06em] text-white text-balance drop-shadow-[0_0_32px_rgba(34,181,107,0.55),0_6px_22px_rgba(0,0,0,0.98)]">
-            Dr. Doom{' '}
-            <span className="bg-gradient-to-b from-[#D1FAE5] via-emerald-bright to-doom-green bg-clip-text text-transparent">
-              Has Arrived
+      {/* Iconic Theatrical Arrival Title & Timer Overlay */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex flex-col items-center text-center gap-1.5 px-gutter-md pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-none animate-cinema-hero-in">
+        <h1 className="font-display text-[clamp(1.65rem,6vw,3rem)] leading-none font-black uppercase tracking-[0.06em] text-white text-balance drop-shadow-[0_0_32px_rgba(34,181,107,0.55),0_6px_22px_rgba(0,0,0,0.98)]">
+          Dr. Doom{' '}
+          <span className="bg-gradient-to-b from-[#D1FAE5] via-emerald-bright to-doom-green bg-clip-text text-transparent">
+            Has Arrived
+          </span>
+        </h1>
+        <div className="pointer-events-auto flex items-center gap-3 font-label text-[11px] uppercase tracking-[0.22em] text-armor-silver/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+          {remainingSeconds !== null && (
+            <span className="tabular-nums text-white/95">
+              0:{remainingSeconds.toString().padStart(2, '0')} remaining
             </span>
-          </h1>
-          <div className="pointer-events-auto flex items-center gap-3 font-label text-[11px] uppercase tracking-[0.22em] text-armor-silver/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
-            {remainingSeconds !== null && (
-              <span className="tabular-nums text-white/95">
-                0:{remainingSeconds.toString().padStart(2, '0')} remaining
-              </span>
-            )}
-            <span aria-hidden="true" className="opacity-60">·</span>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="inline-flex items-center gap-1 text-emerald-bright hover:text-white transition-colors cursor-pointer"
-            >
-              <span>Enter Site</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
+          )}
+          <span aria-hidden="true" className="opacity-60">·</span>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="inline-flex items-center gap-1 text-emerald-bright hover:text-white transition-colors cursor-pointer"
+          >
+            <span>Enter Site</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
       {/* Bottom Razor-Thin Live Playback Progress Bar */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 h-[3px] bg-white/15"
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 h-[3px] bg-white/15"
       >
         <div
           ref={progressRef}

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Menu, Shield, X } from 'lucide-react';
+import { Menu, Shield, X, Zap } from 'lucide-react';
 
 interface NavbarProps {
   totalReviews: number;
+  stormEnabled: boolean;
+  onToggleStorm: () => void;
 }
 
-export function Navbar({ totalReviews }: NavbarProps) {
+export function Navbar({ totalReviews, stormEnabled, onToggleStorm }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
@@ -21,7 +23,7 @@ export function Navbar({ totalReviews }: NavbarProps) {
           <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-gradient-to-br from-doom-green to-[#051F11] border border-emerald-bright/70 rounded-sm text-emerald-bright shadow-[0_0_20px_rgba(34,181,107,0.28)] shrink-0 transition-transform duration-200 group-hover:scale-105">
             <Shield className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <span className="font-display font-black text-title-lg tracking-wider text-white uppercase truncate whitespace-nowrap">
+          <span className="font-display font-black text-base sm:text-title-lg tracking-wider text-white uppercase truncate whitespace-nowrap">
             DOOMSDAY <span className="text-emerald-bright font-normal opacity-80">/</span> VERDICT
           </span>
         </a>
@@ -48,9 +50,24 @@ export function Navbar({ totalReviews }: NavbarProps) {
             <span className="text-dark-on-surface-variant">Verdicts</span>
           </span>
 
+          <button
+            type="button"
+            onClick={onToggleStorm}
+            aria-pressed={stormEnabled}
+            aria-label={stormEnabled ? 'Disable Thor thunder effect' : 'Enable Thor thunder effect'}
+            title={stormEnabled ? 'Thunder On (tap to toggle)' : 'Thunder Off (tap to summon)'}
+            className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-sm border transition-all duration-200 cursor-pointer shrink-0 ${
+              stormEnabled
+                ? 'bg-[#082F49]/80 border-[#38BDF8]/80 text-[#7DD3FC] shadow-[0_0_16px_rgba(56,189,248,0.35)] hover:bg-[#0C4A6E]'
+                : 'bg-metallic-grey border-metallic-border text-dark-on-surface-variant hover:border-[#38BDF8]/60 hover:text-[#7DD3FC]'
+            }`}
+          >
+            <Zap className={`w-4 h-4 ${stormEnabled ? 'fill-current' : ''}`} aria-hidden="true" />
+          </button>
+
           <a
             href="#rate-form"
-            className="shrink-0 inline-flex items-center justify-center gap-gutter-sm bg-gradient-to-r from-emerald-bright to-[#16A34A] hover:brightness-110 text-on-emerald-bright px-gutter-sm md:px-gutter-md py-2 rounded-sm font-label text-label-md uppercase tracking-wider shadow-[0_6px_20px_rgba(34,181,107,0.35)] hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap"
+            className="hidden sm:inline-flex shrink-0 items-center justify-center gap-gutter-sm bg-gradient-to-r from-emerald-bright to-[#16A34A] hover:brightness-110 text-on-emerald-bright px-gutter-md py-2 rounded-sm font-label text-label-md uppercase tracking-wider shadow-[0_6px_20px_rgba(34,181,107,0.35)] hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap"
           >
             Drop Verdict
           </a>
@@ -60,7 +77,7 @@ export function Navbar({ totalReviews }: NavbarProps) {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden inline-flex items-center justify-center w-9 h-9 bg-metallic-grey border-2 border-metallic-border rounded-sm text-dark-on-surface hover:border-emerald-bright hover:text-emerald-bright transition-colors shrink-0"
+            className="md:hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 bg-metallic-grey border-2 border-metallic-border rounded-sm text-dark-on-surface hover:border-emerald-bright hover:text-emerald-bright transition-colors shrink-0"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
           </button>

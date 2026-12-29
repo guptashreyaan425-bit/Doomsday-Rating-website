@@ -416,6 +416,34 @@
   animation: splash-progress linear forwards;
 }
 
+@keyframes thor-arc-pulse {
+  0%, 88%, 100% {
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.9),
+      0 0 28px rgba(56, 189, 248, 0.2);
+  }
+  90% {
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.9),
+      0 0 56px rgba(125, 211, 252, 0.72),
+      inset 0 0 22px rgba(56, 189, 248, 0.32);
+  }
+  93% {
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.9),
+      0 0 22px rgba(56, 189, 248, 0.25);
+  }
+  95% {
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.9),
+      0 0 46px rgba(186, 230, 253, 0.65);
+  }
+}
+
+.animate-thor-arc {
+  animation: thor-arc-pulse 5.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hit-left,
   .animate-hit-right,
@@ -428,6 +456,7 @@
   .animate-splash-fade,
   .animate-splash-pop,
   .animate-splash-progress,
+  .animate-thor-arc,
   .cinema-sheen-layer::after {
     animation: none !important;
   }

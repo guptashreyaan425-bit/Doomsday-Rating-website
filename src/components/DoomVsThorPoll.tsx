@@ -13,6 +13,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
+import { triggerThorThunder } from './ThorThunderEffect';
 
 const THOR_GIF = '/assets/aistudio/1a003ee3c131295bd950d9116ea0b09a_eeceefa5.gif';
 const DOOM_GIF = '/assets/aistudio/showing-off-victor-von-doom_66a31765.gif';
@@ -189,6 +190,9 @@ export function DoomVsThorPoll() {
       });
 
       setMyChoice(choice);
+      if (choice === 'thor') {
+        triggerThorThunder({ intensity: 'storm', originX: 0.27 });
+      }
       setStatusMsg(
         choice === 'thor'
           ? 'Vote locked in for Thor — God of Thunder.'
@@ -303,7 +307,7 @@ export function DoomVsThorPoll() {
 
           {/* THOR Card */}
           <div
-            className={`group relative flex flex-col bg-[#080C12]/90 rounded-md overflow-hidden border transition-all duration-300 ${
+            className={`group relative flex flex-col bg-[#080C12]/90 rounded-md overflow-hidden border transition-all duration-300 animate-thor-arc ${
               myChoice === 'thor'
                 ? 'border-[#7DD3FC] shadow-[0_24px_64px_rgba(0,0,0,0.9),0_0_48px_rgba(56,189,248,0.42)]'
                 : 'border-[#38BDF8]/35 hover:border-[#7DD3FC]/90 shadow-[0_24px_64px_rgba(0,0,0,0.9),0_0_28px_rgba(56,189,248,0.16)]'
