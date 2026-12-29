@@ -114,16 +114,20 @@ export function BattleArena({ battleStats, onRecordWin }: BattleArenaProps) {
     <section
       id="conflict-banner"
       aria-label="Avengers versus Doctor Doom interactive battle game"
-      className="relative border-b-2 border-metallic-border bg-gradient-to-b from-dark-surface-container-lowest via-dark-surface-container-low/60 to-dark-surface-container-lowest overflow-hidden"
+      className="relative border-b border-metallic-border/80 bg-[#050709] overflow-hidden cinema-letterbox-border"
     >
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(34,181,107,0.12)_0%,transparent_68%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(34,181,107,0.16)_0%,transparent_66%)] animate-cinema-aura"
         aria-hidden="true"
       />
-      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl relative z-10">
-        <div className="relative bg-dark-surface-container-lowest border-2 border-armor-silver rounded-md shadow-[0_24px_64px_rgba(0,0,0,0.9),0_0_52px_rgba(11,79,46,0.45),10px_10px_0px_#0B4F2E] overflow-hidden">
+      <div
+        className="pointer-events-none absolute inset-0 cinema-scanlines opacity-35"
+        aria-hidden="true"
+      />
+      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-14 md:py-20 relative z-10">
+        <div className="relative bg-[#070A0D] border border-armor-silver/35 rounded-md shadow-[0_32px_90px_rgba(0,0,0,0.95),0_0_64px_rgba(11,79,46,0.4)] overflow-hidden">
           {/* Battle HUD Bar */}
-          <div className="bg-gradient-to-r from-dark-surface-container-lowest via-metallic-grey/70 to-dark-surface-container-lowest border-b-2 border-metallic-border px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div className="bg-gradient-to-r from-[#06090C] via-[#13181D] to-[#06090C] border-b border-white/12 px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <span className="font-label text-label-sm bg-leather-brown text-on-leather-brown px-gutter-sm py-gutter-xs rounded-sm uppercase tabular-nums shadow-[0_0_12px_rgba(140,79,35,0.4)]">
                 AVENGERS: <span>{avengersHits}</span>

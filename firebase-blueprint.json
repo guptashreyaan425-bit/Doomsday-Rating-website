@@ -119,11 +119,18 @@
       "properties": {
         "thorVotes": {
           "type": "number",
-          "description": "Total verified votes for Thor."
+          "description": "Total votes for Thor."
         },
         "doomVotes": {
           "type": "number",
-          "description": "Total verified votes for Dr. Doom."
+          "description": "Total votes for Dr. Doom."
+        },
+        "lastVoterId": {
+          "type": "string",
+          "description": "Opaque random browser voter token for the latest atomic vote update (no PII).",
+          "minLength": 22,
+          "maxLength": 70,
+          "pattern": "^guest_[a-zA-Z0-9_\\-]+$"
         },
         "updatedAt": {
           "type": "string",
@@ -131,19 +138,19 @@
           "description": "Server-assigned last update timestamp (request.time)."
         }
       },
-      "required": ["thorVotes", "doomVotes", "updatedAt"]
+      "required": ["thorVotes", "doomVotes", "lastVoterId", "updatedAt"]
     },
     "PollVote": {
       "title": "PollVote",
-      "description": "Per-user choice marker enforcing one vote per user (switchable) synced atomically with aggregate poll counts.",
+      "description": "Per-browser choice marker enforcing one vote per browser token (switchable) synced atomically with aggregate poll counts.",
       "type": "object",
       "properties": {
-        "userId": {
+        "voterId": {
           "type": "string",
-          "description": "Firebase Auth UID of the voter.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "description": "Opaque random browser voter token matching document ID (no PII).",
+          "minLength": 22,
+          "maxLength": 70,
+          "pattern": "^guest_[a-zA-Z0-9_\\-]+$"
         },
         "choice": {
           "type": "string",
@@ -156,7 +163,7 @@
           "description": "Server-assigned vote timestamp (request.time)."
         }
       },
-      "required": ["userId", "choice", "updatedAt"]
+      "required": ["voterId", "choice", "updatedAt"]
     }
   },
   "firestore": {
@@ -178,11 +185,11 @@
     },
     "/polls/{pollId}": {
       "schema": { "$ref": "#/entities/Poll" },
-      "description": "Public aggregate vote totals for the Dr. Doom vs. Thor showdown poll."
+      "description": "Public aggregate vote totals for the Dr. Doom vs. Thor showdown poll, updatable atomically without login."
     },
-    "/polls/{pollId}/votes/{userId}": {
+    "/polls/{pollId}/votes/{voterId}": {
       "schema": { "$ref": "#/entities/PollVote" },
-      "description": "Private per-user vote marker for switching or verifying a user's single vote."
+      "description": "Opaque per-browser vote marker allowing login-free one-per-browser voting and switching."
     }
   }
 }

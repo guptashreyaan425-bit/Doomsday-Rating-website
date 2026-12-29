@@ -148,8 +148,8 @@ export function CommunityFeed({
             </p>
           </div>
         ) : filteredReviews.length === 0 ? (
-          <div className="bg-metallic-grey border-2 border-metallic-border rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-sm shadow-[4px_4px_0px_#0B4F2E]">
-            <p className="font-headline text-title-lg text-dark-on-surface uppercase">
+          <div className="bg-[#0D1115]/90 cinema-panel-glass border border-white/12 rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <p className="font-display font-black text-title-lg text-white uppercase tracking-wide">
               {reviews.length === 0 ? emptyTitle : 'No verdicts match this filter'}
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
@@ -161,7 +161,7 @@ export function CommunityFeed({
               <button
                 type="button"
                 onClick={() => onFilterChange('all')}
-                className="mt-gutter-xs font-label text-label-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-xs rounded-sm uppercase cursor-pointer"
+                className="mt-gutter-xs font-label text-label-sm bg-emerald-bright text-on-emerald-bright px-gutter-md py-gutter-xs rounded-sm uppercase cursor-pointer hover:brightness-110 transition-all"
               >
                 Show All Verdicts
               </button>
@@ -173,10 +173,10 @@ export function CommunityFeed({
             const isSpoilerHidden = review.spoiler && !revealedSpoilers[review.id];
             const showAvatarImg = review.avatarUrl && !brokenAvatars[review.id];
             const cardSurface = review.isUserPost
-              ? 'bg-metallic-grey text-on-metallic-grey border-emerald-bright shadow-[4px_4px_0px_#8C4F23] animate-card-enter'
+              ? 'bg-[#12181B]/95 cinema-panel-glass text-on-metallic-grey border-emerald-bright/70 animate-card-enter'
               : review.surface === 'container'
-                ? 'bg-dark-surface-container text-dark-on-surface border-metallic-border shadow-[4px_4px_0px_#8C4F23]'
-                : 'bg-metallic-grey text-on-metallic-grey border-metallic-border shadow-[4px_4px_0px_#0B4F2E]';
+                ? 'bg-[#0F1317]/92 cinema-panel-glass text-dark-on-surface border-white/12 hover:border-leather-gold/50 transition-colors'
+                : 'bg-[#11161A]/92 cinema-panel-glass text-on-metallic-grey border-white/12 hover:border-emerald-bright/50 transition-colors';
 
             const ratingPillClass =
               review.rating <= 4 && !review.isUserPost

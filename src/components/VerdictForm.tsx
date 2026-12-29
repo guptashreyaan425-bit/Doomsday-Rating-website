@@ -179,17 +179,17 @@ export function VerdictForm({
 
   return (
     <div id={id} className="lg:col-span-5 lg:sticky lg:top-24 scroll-mt-24">
-      <div className="bg-gradient-to-b from-metallic-grey via-dark-surface-container to-dark-surface-container-lowest text-on-metallic-grey border-2 border-metallic-border rounded-md p-gutter-lg shadow-[0_20px_48px_rgba(0,0,0,0.85),6px_6px_0px_#0B4F2E] flex flex-col gap-gutter-lg">
-        <div className="flex items-start justify-between gap-gutter-md border-b border-metallic-border pb-gutter-md">
+      <div className="bg-gradient-to-b from-[#161B20]/95 via-[#0F1317]/95 to-[#090B0E]/95 cinema-panel-glass text-on-metallic-grey border border-white/14 rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+        <div className="flex items-start justify-between gap-gutter-md border-b border-white/12 pb-gutter-md">
           <div>
-            <h2 className="font-headline text-headline-md text-on-metallic-grey uppercase">
+            <h2 className="font-display font-black text-headline-md text-white uppercase tracking-tight">
               {title}
             </h2>
             <p className="font-body text-body-md text-dark-on-surface-variant">
               {subtitle}
             </p>
           </div>
-          <span className="bg-leather-brown text-on-leather-brown border-2 border-dark-surface-container-lowest px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm uppercase -rotate-2 shrink-0 whitespace-nowrap">
+          <span className="font-label text-[11px] uppercase tracking-[0.18em] text-leather-gold shrink-0 whitespace-nowrap pt-1">
             {badgeText}
           </span>
         </div>

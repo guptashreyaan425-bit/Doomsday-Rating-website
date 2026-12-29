@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { BackgroundMusic } from './components/BackgroundMusic';
 import { BattleArena } from './components/BattleArena';
+import { CinematicBackdrop } from './components/CinematicBackdrop';
+import { CinematicReveal } from './components/CinematicReveal';
 import { CommunityFeed } from './components/CommunityFeed';
 import { DoomPulse } from './components/DoomPulse';
 import { DoomVsThorPoll } from './components/DoomVsThorPoll';
+import { DoomWelcomeSplash } from './components/DoomWelcomeSplash';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
@@ -56,6 +59,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showDoomSplash, setShowDoomSplash] = useState(false);
   const [battleStats, setBattleStats] = useState<BattleStats>(loadStoredBattle);
 
   useEffect(() => {
@@ -108,7 +112,9 @@ export default function App() {
     setIsSigningIn(true);
     setAuthError(null);
     try {
-      await signInWithGoogle();
+      const signedInUser = await signInWithGoogle();
+      setUser(signedInUser);
+      setShowDoomSplash(true);
     } catch (err) {
       setAuthError(
         getReadableFirestoreError(err, 'Google sign-in failed. Please allow pop-ups and try again.')
@@ -116,6 +122,10 @@ export default function App() {
     } finally {
       setIsSigningIn(false);
     }
+  }, []);
+
+  const handleCloseSplash = useCallback(() => {
+    setShowDoomSplash(false);
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -172,85 +182,99 @@ export default function App() {
   };
 
   return (
-    <div id="top" className="min-h-screen flex flex-col text-dark-on-surface font-body selection:bg-emerald-bright selection:text-on-emerald-bright">
+    <div id="top" className="relative min-h-screen flex flex-col text-dark-on-surface font-body selection:bg-emerald-bright selection:text-on-emerald-bright">
+      <CinematicBackdrop />
       <Navbar totalReviews={movie.reviews.length + trailer.reviews.length} />
 
-      <main className="flex-1">
-        <DoomVsThorPoll user={user} onSignIn={handleSignIn} />
+      <main className="relative flex-1">
+        <DoomVsThorPoll />
 
-        <HeroSection
-          communityAvg={movie.stats.avg}
-          heroScoreOutOfTen={movie.stats.scoreOutOfTen}
-          doomHypePct={movie.stats.hypePct}
-          wishlistCount={movie.stats.wishlistCount}
-          totalReviews={movie.reviews.length}
-        />
+        <CinematicReveal>
+          <HeroSection
+            communityAvg={movie.stats.avg}
+            heroScoreOutOfTen={movie.stats.scoreOutOfTen}
+            doomHypePct={movie.stats.hypePct}
+            wishlistCount={movie.stats.wishlistCount}
+            totalReviews={movie.reviews.length}
+          />
+        </CinematicReveal>
 
         {/* Dedicated Official Trailer & Trailer Verdict Section (/trailerVerdicts) */}
-        <TrailerSection
-          user={user}
-          authReady={authReady}
-          isSigningIn={isSigningIn}
-          authError={authError}
-          onSignIn={handleSignIn}
-          onSignOut={handleSignOut}
-          reviews={trailer.reviews}
-          trailerAvg={trailer.stats.avg}
-          trailerScoreOutOfTen={trailer.stats.scoreOutOfTen}
-          trailerHypePct={trailer.stats.hypePct}
-          filter={trailer.filter}
-          onFilterChange={trailer.setFilter}
-          votedIds={trailer.votedIds}
-          onAddReview={trailer.addReview}
-          onToggleCosign={(id) => void trailer.toggleCosign(id)}
-          onDeleteReview={(id) => void trailer.deleteReview(id)}
-          isLoading={trailer.isLoading}
-          loadError={trailer.loadError}
-          actionError={trailer.actionError}
-          onDismissActionError={trailer.dismissActionError}
-          onRetryLoad={trailer.retryLoad}
-        />
-
-        <BattleArena battleStats={battleStats} onRecordWin={handleRecordWin} />
-
-        {/* Separate Movie Verdict Section (/verdicts) */}
-        <section className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <VerdictForm
+        <CinematicReveal>
+          <TrailerSection
             user={user}
             authReady={authReady}
             isSigningIn={isSigningIn}
             authError={authError}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
-            onAddReview={movie.addReview}
+            reviews={trailer.reviews}
+            trailerAvg={trailer.stats.avg}
+            trailerScoreOutOfTen={trailer.stats.scoreOutOfTen}
+            trailerHypePct={trailer.stats.hypePct}
+            filter={trailer.filter}
+            onFilterChange={trailer.setFilter}
+            votedIds={trailer.votedIds}
+            onAddReview={trailer.addReview}
+            onToggleCosign={(id) => void trailer.toggleCosign(id)}
+            onDeleteReview={(id) => void trailer.deleteReview(id)}
+            isLoading={trailer.isLoading}
+            loadError={trailer.loadError}
+            actionError={trailer.actionError}
+            onDismissActionError={trailer.dismissActionError}
+            onRetryLoad={trailer.retryLoad}
           />
+        </CinematicReveal>
 
-          <div id="community-feed" className="lg:col-span-7 flex flex-col gap-gutter-lg scroll-mt-24">
-            <DoomPulse
-              items={pulseItems}
-              latestWishlists={wishlistEntries.slice(0, 4)}
-              onSelectWishlistFilter={handleFilterWishlists}
+        <CinematicReveal>
+          <BattleArena battleStats={battleStats} onRecordWin={handleRecordWin} />
+        </CinematicReveal>
+
+        {/* Separate Movie Verdict Section (/verdicts) */}
+        <CinematicReveal>
+          <section className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-14 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+            <VerdictForm
+              user={user}
+              authReady={authReady}
+              isSigningIn={isSigningIn}
+              authError={authError}
+              onSignIn={handleSignIn}
+              onSignOut={handleSignOut}
+              onAddReview={movie.addReview}
             />
-            <CommunityFeed
-              reviews={movie.reviews}
-              filter={movie.filter}
-              onFilterChange={movie.setFilter}
-              votedIds={movie.votedIds}
-              currentUserUid={currentUserUid}
-              onToggleCosign={(id) => void movie.toggleCosign(id)}
-              onDeleteReview={(id) => void movie.deleteReview(id)}
-              isLoading={movie.isLoading}
-              loadError={movie.loadError}
-              actionError={movie.actionError}
-              onDismissActionError={movie.dismissActionError}
-              onRetryLoad={movie.retryLoad}
-            />
-          </div>
-        </section>
+
+            <div id="community-feed" className="lg:col-span-7 flex flex-col gap-gutter-lg scroll-mt-24">
+              <DoomPulse
+                items={pulseItems}
+                latestWishlists={wishlistEntries.slice(0, 4)}
+                onSelectWishlistFilter={handleFilterWishlists}
+              />
+              <CommunityFeed
+                reviews={movie.reviews}
+                filter={movie.filter}
+                onFilterChange={movie.setFilter}
+                votedIds={movie.votedIds}
+                currentUserUid={currentUserUid}
+                onToggleCosign={(id) => void movie.toggleCosign(id)}
+                onDeleteReview={(id) => void movie.deleteReview(id)}
+                isLoading={movie.isLoading}
+                loadError={movie.loadError}
+                actionError={movie.actionError}
+                onDismissActionError={movie.dismissActionError}
+                onRetryLoad={movie.retryLoad}
+              />
+            </div>
+          </section>
+        </CinematicReveal>
       </main>
 
       <Footer />
       <BackgroundMusic />
+      <DoomWelcomeSplash
+        user={user}
+        visible={showDoomSplash}
+        onClose={handleCloseSplash}
+      />
     </div>
   );
 }

@@ -46,23 +46,23 @@ export function DoomPulse({
   return (
     <section
       aria-label="Doom Pulse live review ticker"
-      className="bg-gradient-to-r from-dark-surface-container-lowest via-dark-surface-container to-dark-surface-container-lowest border-2 border-emerald-bright rounded-md p-gutter-md shadow-[0_16px_40px_rgba(0,0,0,0.85),0_0_28px_rgba(34,181,107,0.18),4px_4px_0px_#0B4F2E] flex flex-col gap-gutter-sm"
+      className="bg-gradient-to-r from-[#080C0E]/95 via-[#0F1714]/95 to-[#080C0E]/95 cinema-panel-glass border border-emerald-bright/45 rounded-md p-gutter-md flex flex-col gap-gutter-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-metallic-border pb-gutter-sm">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-white/10 pb-gutter-sm">
         <div className="flex items-center gap-gutter-sm">
-          <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
+          <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-bright opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-bright" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-bright" />
           </span>
-          <h2 className="font-headline text-title-lg text-emerald-bright uppercase tracking-wide">
+          <h2 className="font-display font-black text-title-lg text-emerald-bright uppercase tracking-wider">
             Doom Pulse
           </h2>
-          <span className="font-label text-label-sm bg-doom-green text-on-doom-green border border-emerald-bright px-gutter-sm py-gutter-xs rounded-full uppercase whitespace-nowrap">
-            LIVE FEED
+          <span className="font-label text-[11px] text-dark-on-surface-variant uppercase tracking-[0.18em] whitespace-nowrap">
+            Live Feed
           </span>
         </div>
-        <span className="font-label text-label-sm text-dark-secondary uppercase tabular-nums">
-          {current ? current.rate : '0 VERDICTS // 0 CO-SIGNS'}
+        <span className="font-label text-label-sm text-leather-gold uppercase tabular-nums">
+          {current ? current.rate : '0 VERDICTS · 0 CO-SIGNS'}
         </span>
       </div>
 

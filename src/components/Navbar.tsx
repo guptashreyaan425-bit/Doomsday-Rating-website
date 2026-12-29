@@ -15,14 +15,14 @@ export function Navbar({ totalReviews }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-dark-surface-container-lowest/90 backdrop-blur-md border-b-2 border-metallic-border shadow-[0_8px_32px_rgba(0,0,0,0.75)]">
-      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+    <header className="sticky top-0 z-40 bg-[#050709]/80 backdrop-blur-xl border-b border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.85)]">
+      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-3.5 flex items-center justify-between gap-gutter-md">
         <a href="#top" className="flex items-center gap-gutter-sm group min-w-0 shrink-0">
-          <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-doom-green border-2 border-armor-silver rounded-sm text-armor-silver shadow-[2px_2px_0px_#C4CBD2] shrink-0 transition-transform duration-snap group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
-            <Shield className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.4} aria-hidden="true" />
+          <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-gradient-to-br from-doom-green to-[#051F11] border border-emerald-bright/70 rounded-sm text-emerald-bright shadow-[0_0_20px_rgba(34,181,107,0.28)] shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <Shield className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <span className="font-headline text-title-lg tracking-tight text-dark-on-surface uppercase truncate whitespace-nowrap">
-            DOOMSDAY // VERDICT
+          <span className="font-display font-black text-title-lg tracking-wider text-white uppercase truncate whitespace-nowrap">
+            DOOMSDAY <span className="text-emerald-bright font-normal opacity-80">/</span> VERDICT
           </span>
         </a>
 
@@ -31,7 +31,7 @@ export function Navbar({ totalReviews }: NavbarProps) {
             <a
               key={link.href}
               href={link.href}
-              className="font-label text-label-lg uppercase text-dark-on-surface hover:text-emerald-bright transition-colors duration-snap ease-snap whitespace-nowrap shrink-0"
+              className="relative font-label text-label-md uppercase tracking-[0.14em] text-armor-silver hover:text-white transition-colors duration-200 whitespace-nowrap shrink-0 after:absolute after:left-0 after:-bottom-1 after:h-[1.5px] after:w-full after:origin-left after:scale-x-0 after:bg-emerald-bright after:transition-transform after:duration-200 hover:after:scale-x-100"
             >
               {link.label}
             </a>
@@ -42,15 +42,15 @@ export function Navbar({ totalReviews }: NavbarProps) {
           <span
             role="status"
             aria-live="polite"
-            className="hidden sm:inline-flex items-center gap-gutter-xs bg-metallic-grey text-on-metallic-grey border-2 border-metallic-border px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm uppercase tabular-nums whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center gap-2 font-label text-label-sm uppercase tracking-wider text-armor-silver tabular-nums whitespace-nowrap shrink-0"
           >
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-bright" aria-hidden="true" />
-            <span>{totalReviews.toLocaleString()} VERDICTS</span>
+            <span className="text-emerald-bright font-bold">{totalReviews.toLocaleString()}</span>
+            <span className="text-dark-on-surface-variant">Verdicts</span>
           </span>
 
           <a
             href="#rate-form"
-            className="shrink-0 inline-flex items-center justify-center gap-gutter-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-sm md:px-gutter-md py-gutter-sm rounded-sm font-label text-label-md uppercase tracking-wider shadow-[3px_3px_0px_#C4CBD2] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#C4CBD2] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-transform duration-snap ease-snap whitespace-nowrap"
+            className="shrink-0 inline-flex items-center justify-center gap-gutter-sm bg-gradient-to-r from-emerald-bright to-[#16A34A] hover:brightness-110 text-on-emerald-bright px-gutter-sm md:px-gutter-md py-2 rounded-sm font-label text-label-md uppercase tracking-wider shadow-[0_6px_20px_rgba(34,181,107,0.35)] hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap"
           >
             Drop Verdict
           </a>

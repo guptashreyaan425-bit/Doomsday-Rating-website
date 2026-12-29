@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ExternalLink, Play, Star } from 'lucide-react';
+import { ExternalLink, Moon, Play, Star, Sun } from 'lucide-react';
 import { TRAILER_QUICK_WISHES, TRAILER_VERDICT_LABELS } from '../data/seed';
 import type { FilterMode, Review } from '../types';
 import { CommunityFeed } from './CommunityFeed';
@@ -55,21 +56,46 @@ export function TrailerSection({
   onDismissActionError,
   onRetryLoad,
 }: TrailerSectionProps) {
+  const [theaterMode, setTheaterMode] = useState(false);
+
+  useEffect(() => {
+    if (!theaterMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTheaterMode(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [theaterMode]);
+
   return (
     <section
       id="trailer"
       aria-label="Avengers: Doomsday official trailer and trailer verdicts"
-      className="border-b-2 border-metallic-border bg-gradient-to-b from-dark-surface-container-lowest via-dark-surface-container-low/80 to-dark-surface-container-lowest"
+      className="relative border-b border-metallic-border/80 bg-gradient-to-b from-[#050708] via-[#0B0F12]/95 to-[#050708]"
     >
-      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+      {/* Ambient Screening Room Light (clipped independently so Theater Mode floats cleanly) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute top-28 left-1/2 -translate-x-1/2 w-[780px] h-[360px] rounded-full bg-emerald-bright/12 blur-[130px]" />
+      </div>
+
+      {/* Full-Screen Dimmer Overlay when Theater Mode is active */}
+      {theaterMode && (
+        <div
+          aria-hidden="true"
+          onClick={() => setTheaterMode(false)}
+          className="fixed inset-0 z-[60] bg-black/92 backdrop-blur-md transition-opacity duration-300 cursor-pointer"
+        />
+      )}
+
+      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-14 md:py-20 flex flex-col gap-gutter-xl relative">
         {/* Header & Direct YouTube Link */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md border-b-2 border-metallic-border pb-gutter-md">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md border-b border-white/12 pb-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
-            <span className="self-start inline-flex items-center gap-1.5 bg-doom-green text-on-doom-green border border-emerald-bright px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm uppercase tracking-wider">
+            <span className="font-label text-label-sm uppercase tracking-[0.24em] text-emerald-bright inline-flex items-center gap-2">
               <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-              OFFICIAL TRAILER
+              Official Screening Room
             </span>
-            <h2 className="font-headline text-headline-lg text-dark-on-surface uppercase">
+            <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.75rem)] leading-[1.06] font-black text-white uppercase tracking-tight text-balance">
               Watch &amp; Rate The Trailer
             </h2>
             <p className="font-body text-body-md text-dark-on-surface-variant max-w-prose">
@@ -78,11 +104,29 @@ export function TrailerSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <button
+              type="button"
+              onClick={() => setTheaterMode((prev) => !prev)}
+              aria-pressed={theaterMode}
+              className={`inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm font-label text-label-md uppercase tracking-wider border transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                theaterMode
+                  ? 'bg-leather-gold text-on-leather-gold border-leather-gold shadow-[0_0_24px_rgba(201,138,75,0.45)]'
+                  : 'bg-white/6 hover:bg-white/12 text-white border-white/25 hover:border-leather-gold/80'
+              }`}
+            >
+              {theaterMode ? (
+                <Sun className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{theaterMode ? 'Lights On' : 'Lights Off'}</span>
+            </button>
+
             <a
               href={TRAILER_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-gutter-xs bg-leather-brown text-on-leather-brown border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-sm rounded-sm font-label text-label-md uppercase tracking-wider shadow-[3px_3px_0px_#22B56B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#22B56B] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-transform duration-snap ease-snap whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-gutter-xs bg-white/6 hover:bg-white/12 text-armor-silver hover:text-white border border-white/25 hover:border-armor-silver/70 px-gutter-md py-gutter-sm rounded-sm font-label text-label-md uppercase tracking-wider transition-all duration-200 whitespace-nowrap"
             >
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
               <span>Open on YouTube</span>
@@ -90,7 +134,7 @@ export function TrailerSection({
 
             <a
               href="#trailer-rate-form"
-              className="inline-flex items-center justify-center gap-gutter-xs bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-sm rounded-sm font-label text-label-md uppercase tracking-wider shadow-[3px_3px_0px_#C4CBD2] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#C4CBD2] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-transform duration-snap ease-snap whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-gutter-xs bg-gradient-to-r from-emerald-bright to-[#16A34A] hover:brightness-110 text-on-emerald-bright px-gutter-md py-gutter-sm rounded-sm font-label text-label-md uppercase tracking-wider shadow-[0_8px_24px_rgba(34,181,107,0.35)] hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap"
             >
               <Star className="w-4 h-4 fill-current" aria-hidden="true" />
               <span>Rate Trailer</span>
@@ -99,54 +143,83 @@ export function TrailerSection({
         </div>
 
         {/* Dedicated Live Trailer Stats Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md bg-dark-surface-container-lowest border-2 border-metallic-border rounded-md p-gutter-md shadow-[4px_4px_0px_#0B4F2E]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md bg-[#0A0E11]/85 cinema-panel-glass border border-white/12 rounded-md p-gutter-md md:p-gutter-lg">
           <div>
-            <p className="font-headline text-headline-md text-emerald-bright tabular-nums">
+            <p className="font-display text-headline-lg text-emerald-bright tabular-nums">
               {trailerAvg} ★
             </p>
-            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase">
+            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">
               Trailer Avg
             </p>
           </div>
           <div>
-            <p className="font-headline text-headline-md text-armor-silver tabular-nums">
+            <p className="font-display text-headline-lg text-white tabular-nums">
               {trailerScoreOutOfTen} / 10
             </p>
-            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase">
+            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">
               Trailer Score
             </p>
           </div>
           <div>
-            <p className="font-headline text-headline-md text-dark-secondary tabular-nums">
+            <p className="font-display text-headline-lg text-leather-gold tabular-nums">
               {trailerHypePct}%
             </p>
-            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase">
+            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">
               Trailer Hype
             </p>
           </div>
           <div>
-            <p className="font-headline text-headline-md text-dark-on-surface tabular-nums">
+            <p className="font-display text-headline-lg text-armor-silver tabular-nums">
               {reviews.length.toLocaleString()}
             </p>
-            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase">
+            <p className="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">
               Trailer Verdicts
             </p>
           </div>
         </div>
 
-        {/* Trailer Embed */}
-        <div className="bg-metallic-grey border-2 border-armor-silver rounded-md p-gutter-sm shadow-[0_20px_48px_rgba(0,0,0,0.85),8px_8px_0px_#0B4F2E]">
-          <div className="relative w-full aspect-video rounded-sm overflow-hidden bg-dark-surface-container-lowest">
-            <iframe
-              src={TRAILER_EMBED_URL}
-              title="Avengers: Doomsday Trailer"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-              className="absolute inset-0 w-full h-full border-0"
-            />
+        {/* Widescreen Projection Screen with Ambient Wall-Bounce Glow */}
+        <div
+          className={`relative transition-all duration-300 ${
+            theaterMode ? 'z-[70] scale-[1.01]' : 'z-10'
+          }`}
+        >
+          {/* Ambient Screen Bleed Glow */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute -inset-4 md:-inset-6 rounded-xl blur-3xl transition-opacity duration-500 ${
+              theaterMode
+                ? 'bg-gradient-to-r from-[#38BDF8]/30 via-emerald-bright/35 to-leather-gold/25 opacity-95'
+                : 'bg-gradient-to-r from-doom-green/45 via-emerald-bright/25 to-leather-gold/20 opacity-65'
+            }`}
+          />
+
+          <div className="relative bg-gradient-to-b from-armor-silver/28 via-[#14191D] to-[#080A0C] p-[2px] rounded-md shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
+            <div className="relative w-full aspect-video rounded-[5px] overflow-hidden bg-black">
+              <iframe
+                src={TRAILER_EMBED_URL}
+                title="Avengers: Doomsday Trailer"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+                className="absolute inset-0 w-full h-full border-0"
+              />
+            </div>
           </div>
+
+          {theaterMode && (
+            <div className="mt-gutter-md flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setTheaterMode(false)}
+                className="inline-flex items-center gap-gutter-xs bg-white/10 hover:bg-white/18 text-white border border-white/30 px-gutter-md py-gutter-xs rounded-sm font-label text-label-sm uppercase tracking-wider cursor-pointer transition-colors"
+              >
+                <Sun className="w-4 h-4 text-leather-gold" aria-hidden="true" />
+                <span>Exit Theater Mode (Esc)</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Dedicated Trailer Verdict Form & Feed (Separate from Movie Verdicts) */}
