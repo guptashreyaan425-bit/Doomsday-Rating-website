@@ -1,13 +1,37 @@
 import { useState } from 'react';
-import { Menu, Shield, X, Zap } from 'lucide-react';
+import { Menu, Shield, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import type { VerdictNotification } from '../types';
+import { NotificationBell } from './NotificationBell';
 
 interface NavbarProps {
   totalReviews: number;
   stormEnabled: boolean;
   onToggleStorm: () => void;
+  musicMuted: boolean;
+  onToggleMusic: () => void;
+  isSignedIn: boolean;
+  notifications: VerdictNotification[];
+  unreadCount: number;
+  notificationsLoading: boolean;
+  onMarkNotificationRead: (id: string) => void;
+  onMarkAllNotificationsRead: () => void;
+  onDeleteNotification: (id: string) => void;
 }
 
-export function Navbar({ totalReviews, stormEnabled, onToggleStorm }: NavbarProps) {
+export function Navbar({
+  totalReviews,
+  stormEnabled,
+  onToggleStorm,
+  musicMuted,
+  onToggleMusic,
+  isSignedIn,
+  notifications,
+  unreadCount,
+  notificationsLoading,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onDeleteNotification,
+}: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
@@ -23,7 +47,7 @@ export function Navbar({ totalReviews, stormEnabled, onToggleStorm }: NavbarProp
           <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-gradient-to-br from-doom-green to-[#051F11] border border-emerald-bright/70 rounded-sm text-emerald-bright shadow-[0_0_20px_rgba(34,181,107,0.28)] shrink-0 transition-transform duration-200 group-hover:scale-105">
             <Shield className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <span className="font-display font-black text-base sm:text-title-lg tracking-wider text-white uppercase truncate whitespace-nowrap">
+          <span className="font-display font-black text-sm sm:text-title-lg tracking-wider text-white uppercase truncate whitespace-nowrap">
             DOOMSDAY <span className="text-emerald-bright font-normal opacity-80">/</span> VERDICT
           </span>
         </a>
@@ -49,6 +73,36 @@ export function Navbar({ totalReviews, stormEnabled, onToggleStorm }: NavbarProp
             <span className="text-emerald-bright font-bold">{totalReviews.toLocaleString()}</span>
             <span className="text-dark-on-surface-variant">Verdicts</span>
           </span>
+
+          {isSignedIn && (
+            <NotificationBell
+              notifications={notifications}
+              unreadCount={unreadCount}
+              isLoading={notificationsLoading}
+              onMarkAsRead={onMarkNotificationRead}
+              onMarkAllRead={onMarkAllNotificationsRead}
+              onDeleteNotification={onDeleteNotification}
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleMusic}
+            aria-pressed={musicMuted}
+            aria-label={musicMuted ? 'Unmute website music' : 'Mute website music'}
+            title={musicMuted ? 'Music Muted (tap to unmute)' : 'Music On (tap to mute)'}
+            className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-sm border transition-all duration-200 cursor-pointer shrink-0 ${
+              musicMuted
+                ? 'bg-metallic-grey border-metallic-border text-dark-on-surface-variant hover:border-emerald-bright/70 hover:text-emerald-bright'
+                : 'bg-doom-green/65 border-emerald-bright/75 text-emerald-bright shadow-[0_0_14px_rgba(34,181,107,0.28)] hover:bg-doom-green'
+            }`}
+          >
+            {musicMuted ? (
+              <VolumeX className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
 
           <button
             type="button"

@@ -11,6 +11,8 @@ export interface Review {
   wishlist: string;
   spoiler: boolean;
   cosigns: number;
+  likesCount: number;
+  commentsCount: number;
   tag: string;
   avatarUrl?: string;
   avatarAlt?: string;
@@ -18,6 +20,29 @@ export interface Review {
   surface: 'metallic' | 'container';
   isUserPost?: boolean;
   authorUid?: string;
+  createdAt: number;
+}
+
+export interface VerdictComment {
+  id: string;
+  verdictId: string;
+  authorUid: string;
+  handle: string;
+  body: string;
+  createdAt: number;
+}
+
+export interface VerdictNotification {
+  id: string;
+  recipientUid: string;
+  senderUid: string;
+  senderHandle: string;
+  type: 'like' | 'comment';
+  verdictCollection: 'verdicts' | 'trailerVerdicts';
+  verdictId: string;
+  verdictSnippet: string;
+  commentText: string;
+  read: boolean;
   createdAt: number;
 }
 

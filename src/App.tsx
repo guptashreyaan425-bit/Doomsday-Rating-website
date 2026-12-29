@@ -15,6 +15,7 @@ import { Navbar } from './components/Navbar';
 import { ThorThunderEffect, triggerThorThunder } from './components/ThorThunderEffect';
 import { TrailerSection } from './components/TrailerSection';
 import { VerdictForm } from './components/VerdictForm';
+import { useNotifications } from './hooks/useNotifications';
 import { useVerdictCollection } from './hooks/useVerdictCollection';
 import {
   auth,
@@ -25,6 +26,15 @@ import {
 import type { BattleStats, Faction, GrantedTitle, PulseItem } from './types';
 
 const STORAGE_KEY_BATTLE = 'doomsday_verdict_battle_v1';
+const STORAGE_KEY_BGM_MUTED = 'doomsday_bgm_muted_v1';
+
+function loadStoredMusicMuted(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY_BGM_MUTED) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function loadStoredBattle(): BattleStats {
   try {
@@ -64,6 +74,7 @@ export default function App() {
   const [showDoomSplash, setShowDoomSplash] = useState(false);
   const [showArrivalIntro, setShowArrivalIntro] = useState(true);
   const [stormEnabled, setStormEnabled] = useState(true);
+  const [musicMuted, setMusicMuted] = useState<boolean>(loadStoredMusicMuted);
   const [battleStats, setBattleStats] = useState<BattleStats>(loadStoredBattle);
 
   useEffect(() => {
@@ -83,6 +94,15 @@ export default function App() {
   }, [battleStats]);
 
   const currentUserUid = user?.uid ?? null;
+  const inbox = useNotifications(currentUserUid);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_BGM_MUTED, String(musicMuted));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [musicMuted]);
 
   // Separate Firestore collection: Movie Verdicts (/verdicts)
   const movie = useVerdictCollection({
@@ -151,6 +171,10 @@ export default function App() {
     });
   }, []);
 
+  const handleToggleMusic = useCallback(() => {
+    setMusicMuted((prev) => !prev);
+  }, []);
+
   const handleSignOut = useCallback(async () => {
     setAuthError(null);
     try {
@@ -212,6 +236,15 @@ export default function App() {
         totalReviews={movie.reviews.length + trailer.reviews.length}
         stormEnabled={stormEnabled}
         onToggleStorm={handleToggleStorm}
+        musicMuted={musicMuted}
+        onToggleMusic={handleToggleMusic}
+        isSignedIn={Boolean(user)}
+        notifications={inbox.notifications}
+        unreadCount={inbox.unreadCount}
+        notificationsLoading={inbox.isLoading}
+        onMarkNotificationRead={(id) => void inbox.markAsRead(id)}
+        onMarkAllNotificationsRead={() => void inbox.markAllRead()}
+        onDeleteNotification={(id) => void inbox.deleteNotification(id)}
       />
 
       <main className="relative flex-1">
@@ -243,8 +276,12 @@ export default function App() {
             filter={trailer.filter}
             onFilterChange={trailer.setFilter}
             votedIds={trailer.votedIds}
+            likedIds={trailer.likedIds}
             onAddReview={trailer.addReview}
             onToggleCosign={(id) => void trailer.toggleCosign(id)}
+            onToggleLike={(review) => void trailer.toggleLike(review)}
+            onAddComment={trailer.addComment}
+            onDeleteComment={trailer.deleteComment}
             onDeleteReview={(id) => void trailer.deleteReview(id)}
             isLoading={trailer.isLoading}
             loadError={trailer.loadError}
@@ -278,12 +315,19 @@ export default function App() {
                 onSelectWishlistFilter={handleFilterWishlists}
               />
               <CommunityFeed
+                collectionName="verdicts"
                 reviews={movie.reviews}
                 filter={movie.filter}
                 onFilterChange={movie.setFilter}
                 votedIds={movie.votedIds}
+                likedIds={movie.likedIds}
+                user={user}
                 currentUserUid={currentUserUid}
+                onSignIn={handleSignIn}
                 onToggleCosign={(id) => void movie.toggleCosign(id)}
+                onToggleLike={(review) => void movie.toggleLike(review)}
+                onAddComment={movie.addComment}
+                onDeleteComment={movie.deleteComment}
                 onDeleteReview={(id) => void movie.deleteReview(id)}
                 isLoading={movie.isLoading}
                 loadError={movie.loadError}
@@ -297,7 +341,7 @@ export default function App() {
       </main>
 
       <Footer />
-      <BackgroundMusic />
+      <BackgroundMusic muted={musicMuted} />
       {showArrivalIntro && <DoomArrivalIntro onClose={handleCloseIntro} />}
       <DoomWelcomeSplash
         user={user}

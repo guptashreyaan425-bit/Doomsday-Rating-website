@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Eye, EyeOff, RotateCw, Sparkles, Trash2, User, Zap } from 'lucide-react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { Eye, EyeOff, Heart, MessageSquare, RotateCw, Sparkles, Trash2, User, Zap } from 'lucide-react';
+import type { VerdictCollectionName } from '../hooks/useVerdictCollection';
 import type { FilterMode, Review } from '../types';
+import { VerdictComments } from './VerdictComments';
 
 interface CommunityFeedProps {
+  collectionName: VerdictCollectionName;
   heading?: string;
   subtitle?: string;
   loadingText?: string;
@@ -13,8 +17,14 @@ interface CommunityFeedProps {
   filter: FilterMode;
   onFilterChange: (mode: FilterMode) => void;
   votedIds: string[];
+  likedIds: string[];
+  user: FirebaseUser | null;
   currentUserUid: string | null;
+  onSignIn: () => Promise<void>;
   onToggleCosign: (id: string) => void;
+  onToggleLike: (review: Review) => void;
+  onAddComment: (review: Review, body: string) => Promise<void>;
+  onDeleteComment: (reviewId: string, commentId: string) => Promise<void>;
   onDeleteReview: (id: string) => void;
   isLoading: boolean;
   loadError: string | null;
@@ -31,6 +41,7 @@ const FILTERS: { mode: FilterMode; label: string; hoverClass: string }[] = [
 ];
 
 export function CommunityFeed({
+  collectionName,
   heading = 'Movie Verdicts',
   subtitle = 'Live theater takes, star ratings, and multiverse wishlists for the movie.',
   loadingText = 'Loading movie verdicts...',
@@ -41,8 +52,14 @@ export function CommunityFeed({
   filter,
   onFilterChange,
   votedIds,
+  likedIds,
+  user,
   currentUserUid,
+  onSignIn,
   onToggleCosign,
+  onToggleLike,
+  onAddComment,
+  onDeleteComment,
   onDeleteReview,
   isLoading,
   loadError,
@@ -52,6 +69,7 @@ export function CommunityFeed({
 }: CommunityFeedProps) {
   const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
+  const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
 
   const filteredReviews = reviews.filter((review) => {
     if (filter === '5star') return review.rating === 5;
@@ -170,6 +188,8 @@ export function CommunityFeed({
         ) : (
           filteredReviews.map((review) => {
             const isVoted = votedIds.includes(review.id);
+            const isLiked = likedIds.includes(review.id);
+            const isCommentsOpen = Boolean(openComments[review.id]);
             const isSpoilerHidden = review.spoiler && !revealedSpoilers[review.id];
             const showAvatarImg = review.avatarUrl && !brokenAvatars[review.id];
             const cardSurface = review.isUserPost
@@ -186,7 +206,8 @@ export function CommunityFeed({
             return (
               <article
                 key={review.id}
-                className={`border-2 rounded-md p-gutter-lg flex flex-col gap-gutter-md ${cardSurface}`}
+                id={`verdict-${review.id}`}
+                className={`border-2 rounded-md p-gutter-lg flex flex-col gap-gutter-md scroll-mt-28 ${cardSurface}`}
               >
                 <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div className="flex items-center gap-gutter-md min-w-0">
@@ -276,23 +297,61 @@ export function CommunityFeed({
                   </div>
                 )}
 
-                <footer className="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-metallic-border">
-                  <button
-                    type="button"
-                    aria-pressed={isVoted}
-                    onClick={() => onToggleCosign(review.id)}
-                    className={`inline-flex items-center gap-gutter-xs font-label text-label-md hover:underline cursor-pointer transition-colors ${
-                      isVoted ? 'text-dark-secondary' : 'text-emerald-bright'
-                    }`}
-                  >
-                    <Zap
-                      className={`w-4 h-4 ${isVoted ? 'fill-current' : ''}`}
-                      aria-hidden="true"
-                    />
-                    <span className="tabular-nums">
-                      {review.cosigns} {review.cosigns === 1 ? 'Co-sign' : 'Co-signs'}
-                    </span>
-                  </button>
+                <footer className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-metallic-border">
+                  <div className="flex flex-wrap items-center gap-gutter-md">
+                    <button
+                      type="button"
+                      aria-pressed={isLiked}
+                      onClick={() => onToggleLike(review)}
+                      className={`inline-flex items-center gap-gutter-xs font-label text-label-md hover:underline cursor-pointer transition-colors ${
+                        isLiked ? 'text-rose-400' : 'text-dark-on-surface-variant hover:text-rose-400'
+                      }`}
+                    >
+                      <Heart
+                        className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span className="tabular-nums">
+                        {review.likesCount} {review.likesCount === 1 ? 'Like' : 'Likes'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-expanded={isCommentsOpen}
+                      onClick={() =>
+                        setOpenComments((prev) => ({
+                          ...prev,
+                          [review.id]: !prev[review.id],
+                        }))
+                      }
+                      className={`inline-flex items-center gap-gutter-xs font-label text-label-md hover:underline cursor-pointer transition-colors ${
+                        isCommentsOpen ? 'text-[#7DD3FC]' : 'text-dark-on-surface-variant hover:text-[#7DD3FC]'
+                      }`}
+                    >
+                      <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                      <span className="tabular-nums">
+                        {review.commentsCount} {review.commentsCount === 1 ? 'Comment' : 'Comments'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={isVoted}
+                      onClick={() => onToggleCosign(review.id)}
+                      className={`inline-flex items-center gap-gutter-xs font-label text-label-md hover:underline cursor-pointer transition-colors ${
+                        isVoted ? 'text-dark-secondary' : 'text-emerald-bright'
+                      }`}
+                    >
+                      <Zap
+                        className={`w-4 h-4 ${isVoted ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span className="tabular-nums">
+                        {review.cosigns} {review.cosigns === 1 ? 'Co-sign' : 'Co-signs'}
+                      </span>
+                    </button>
+                  </div>
 
                   <div className="flex items-center gap-gutter-sm">
                     <span
@@ -314,6 +373,17 @@ export function CommunityFeed({
                     )}
                   </div>
                 </footer>
+
+                {isCommentsOpen && (
+                  <VerdictComments
+                    collectionName={collectionName}
+                    review={review}
+                    user={user}
+                    onSignIn={onSignIn}
+                    onAddComment={onAddComment}
+                    onDeleteComment={onDeleteComment}
+                  />
+                )}
               </article>
             );
           })

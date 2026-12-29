@@ -31,6 +31,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function countOrZero(data, field) {
+      return (field in data) ? data[field] : 0;
+    }
+
     // --- Entity Validation Blueprints ---
     function isValidVerdict(data) {
       return data.keys().hasAll([
@@ -39,7 +43,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'handle', 'meta', 'rating', 'body', 'wishlist', 'spoiler',
-          'cosigns', 'tag', 'accent', 'surface', 'authorUid', 'createdAt'
+          'cosigns', 'likesCount', 'commentsCount',
+          'tag', 'accent', 'surface', 'authorUid', 'createdAt'
         ])
         && data.handle is string
         && data.handle.size() >= 2
@@ -59,6 +64,8 @@ service cloud.firestore {
         && data.spoiler is bool
         && data.cosigns is int
         && data.cosigns >= 0
+        && (!('likesCount' in data) || (data.likesCount is int && data.likesCount >= 0))
+        && (!('commentsCount' in data) || (data.commentsCount is int && data.commentsCount >= 0))
         && data.tag is string
         && data.tag.size() >= 1
         && data.tag.size() <= 24
@@ -83,8 +90,95 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidVerdictLike(data, verdictId, userId) {
+      return data.keys().hasAll(['userId', 'verdictId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'verdictId', 'createdAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.verdictId is string
+        && isValidId(data.verdictId)
+        && data.verdictId == verdictId
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidVerdictComment(data, verdictId) {
+      return data.keys().hasAll(['verdictId', 'authorUid', 'handle', 'body', 'createdAt'])
+        && data.keys().hasOnly(['verdictId', 'authorUid', 'handle', 'body', 'createdAt'])
+        && data.verdictId is string
+        && isValidId(data.verdictId)
+        && data.verdictId == verdictId
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.handle is string
+        && data.handle.size() >= 2
+        && data.handle.size() <= 32
+        && data.handle.matches('^@[a-zA-Z0-9._-]+$')
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientUid', 'senderUid', 'senderHandle', 'type',
+          'verdictCollection', 'verdictId', 'verdictSnippet',
+          'commentText', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientUid', 'senderUid', 'senderHandle', 'type',
+          'verdictCollection', 'verdictId', 'verdictSnippet',
+          'commentText', 'read', 'createdAt'
+        ])
+        && data.recipientUid is string
+        && isValidId(data.recipientUid)
+        && data.senderUid is string
+        && isValidId(data.senderUid)
+        && data.senderHandle is string
+        && data.senderHandle.size() >= 2
+        && data.senderHandle.size() <= 32
+        && data.senderHandle.matches('^@[a-zA-Z0-9._-]+$')
+        && data.type in ['like', 'comment']
+        && data.verdictCollection in ['verdicts', 'trailerVerdicts']
+        && data.verdictId is string
+        && isValidId(data.verdictId)
+        && data.verdictSnippet is string
+        && data.verdictSnippet.size() >= 1
+        && data.verdictSnippet.size() <= 120
+        && data.commentText is string
+        && data.commentText.size() <= 300
+        && ((data.type == 'like' && data.commentText.size() == 0)
+            || (data.type == 'comment' && data.commentText.size() >= 1))
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Relational Path Helpers ---
     function cosignPath(verdictId, userId) {
       return /databases/$(database)/documents/verdicts/$(verdictId)/cosigns/$(userId);
+    }
+
+    function likePath(verdictId, userId) {
+      return /databases/$(database)/documents/verdicts/$(verdictId)/likes/$(userId);
+    }
+
+    function trailerCosignPath(verdictId, userId) {
+      return /databases/$(database)/documents/trailerVerdicts/$(verdictId)/cosigns/$(userId);
+    }
+
+    function trailerLikePath(verdictId, userId) {
+      return /databases/$(database)/documents/trailerVerdicts/$(verdictId)/likes/$(userId);
+    }
+
+    function verdictDocPath(collectionName, verdictId) {
+      return /databases/$(database)/documents/$(collectionName)/$(verdictId);
+    }
+
+    function verdictLikeDocPath(collectionName, verdictId, userId) {
+      return /databases/$(database)/documents/$(collectionName)/$(verdictId)/likes/$(userId);
     }
 
     function isAtomicCosignAdd(verdictId) {
@@ -99,69 +193,21 @@ service cloud.firestore {
         && incoming().cosigns == existing().cosigns - 1;
     }
 
-    // --- Public Community Verdicts (No PII stored) ---
-    match /verdicts/{verdictId} {
-      // Public read for all visitors; list queries must be bounded with limit(<= 100)
-      allow get: if isValidId(verdictId);
-      allow list: if request.query.limit != null && request.query.limit <= 100;
-
-      // Verified signed-in users can publish their own verdict with cosigns == 0 and server time
-      allow create: if isVerifiedUser()
-        && isValidId(verdictId)
-        && isValidVerdict(incoming())
-        && incoming().authorUid == request.auth.uid
-        && incoming().cosigns == 0
-        && incoming().createdAt == request.time;
-
-      // Action-based update: only atomic +1/-1 cosign count toggle is allowed
-      allow update: if isVerifiedUser()
-        && isValidId(verdictId)
-        && isValidVerdict(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['cosigns'])
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
-        && (isAtomicCosignAdd(verdictId) || isAtomicCosignRemove(verdictId));
-
-      // Only the author can delete their own verdict
-      allow delete: if isVerifiedUser()
-        && isValidId(verdictId)
-        && existing().authorUid == request.auth.uid;
-
-      // --- Master-Gated Co-sign Vote Markers (per-user isolation) ---
-      match /cosigns/{userId} {
-        allow get: if isSignedIn()
-          && isValidId(verdictId)
-          && isValidId(userId)
-          && request.auth.uid == userId;
-
-        allow list: if isSignedIn()
-          && resource.data.userId == request.auth.uid;
-
-        // Atomic create synced with parent verdict's cosigns + 1
-        allow create: if isVerifiedUser()
-          && isValidId(verdictId)
-          && isValidId(userId)
-          && isValidCosign(incoming(), verdictId, userId)
-          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
-          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns
-             == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns + 1;
-
-        allow update: if false;
-
-        // Atomic delete synced with parent verdict's cosigns - 1
-        allow delete: if isVerifiedUser()
-          && isValidId(verdictId)
-          && isValidId(userId)
-          && request.auth.uid == userId
-          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
-          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns
-             == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns - 1;
-      }
+    function isAtomicLikeAdd(verdictId) {
+      return !exists(likePath(verdictId, request.auth.uid))
+        && existsAfter(likePath(verdictId, request.auth.uid))
+        && incoming().likesCount == countOrZero(existing(), 'likesCount') + 1;
     }
 
-    // --- Public Trailer Verdicts (Separate collection, No PII stored) ---
-    function trailerCosignPath(verdictId, userId) {
-      return /databases/$(database)/documents/trailerVerdicts/$(verdictId)/cosigns/$(userId);
+    function isAtomicLikeRemove(verdictId) {
+      return exists(likePath(verdictId, request.auth.uid))
+        && !existsAfter(likePath(verdictId, request.auth.uid))
+        && incoming().likesCount == countOrZero(existing(), 'likesCount') - 1;
+    }
+
+    function isAtomicCommentDelta() {
+      return incoming().commentsCount == countOrZero(existing(), 'commentsCount') + 1
+        || incoming().commentsCount == countOrZero(existing(), 'commentsCount') - 1;
     }
 
     function isAtomicTrailerCosignAdd(verdictId) {
@@ -176,34 +222,167 @@ service cloud.firestore {
         && incoming().cosigns == existing().cosigns - 1;
     }
 
-    match /trailerVerdicts/{verdictId} {
-      // Public read for all visitors; list queries must be bounded with limit(<= 100)
+    function isAtomicTrailerLikeAdd(verdictId) {
+      return !exists(trailerLikePath(verdictId, request.auth.uid))
+        && existsAfter(trailerLikePath(verdictId, request.auth.uid))
+        && incoming().likesCount == countOrZero(existing(), 'likesCount') + 1;
+    }
+
+    function isAtomicTrailerLikeRemove(verdictId) {
+      return exists(trailerLikePath(verdictId, request.auth.uid))
+        && !existsAfter(trailerLikePath(verdictId, request.auth.uid))
+        && incoming().likesCount == countOrZero(existing(), 'likesCount') - 1;
+    }
+
+    // --- Public Community Movie Verdicts (No PII stored) ---
+    match /verdicts/{verdictId} {
       allow get: if isValidId(verdictId);
       allow list: if request.query.limit != null && request.query.limit <= 100;
 
-      // Verified signed-in users can publish their own trailer verdict with cosigns == 0 and server time
       allow create: if isVerifiedUser()
         && isValidId(verdictId)
         && isValidVerdict(incoming())
         && incoming().authorUid == request.auth.uid
         && incoming().cosigns == 0
+        && (!('likesCount' in incoming()) || incoming().likesCount == 0)
+        && (!('commentsCount' in incoming()) || incoming().commentsCount == 0)
         && incoming().createdAt == request.time;
 
-      // Action-based update: only atomic +1/-1 cosign count toggle is allowed
       allow update: if isVerifiedUser()
         && isValidId(verdictId)
         && isValidVerdict(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['cosigns'])
         && incoming().authorUid == existing().authorUid
         && incoming().createdAt == existing().createdAt
-        && (isAtomicTrailerCosignAdd(verdictId) || isAtomicTrailerCosignRemove(verdictId));
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['cosigns'])
+            && (isAtomicCosignAdd(verdictId) || isAtomicCosignRemove(verdictId)))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && (isAtomicLikeAdd(verdictId) || isAtomicLikeRemove(verdictId)))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount'])
+            && isAtomicCommentDelta())
+        );
 
-      // Only the author can delete their own trailer verdict
       allow delete: if isVerifiedUser()
         && isValidId(verdictId)
         && existing().authorUid == request.auth.uid;
 
-      // --- Master-Gated Co-sign Vote Markers for Trailer Verdicts ---
+      // Co-sign markers (per-user isolation)
+      match /cosigns/{userId} {
+        allow get: if isSignedIn()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && isValidCosign(incoming(), verdictId, userId)
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns
+             == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns
+             == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns - 1;
+      }
+
+      // Like markers (per-user isolation)
+      match /likes/{userId} {
+        allow get: if isSignedIn()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && isValidVerdictLike(incoming(), verdictId, userId)
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.likesCount
+             == countOrZero(get(/databases/$(database)/documents/verdicts/$(verdictId)).data, 'likesCount') + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.likesCount
+             == countOrZero(get(/databases/$(database)/documents/verdicts/$(verdictId)).data, 'likesCount') - 1;
+      }
+
+      // Public comments on a movie verdict
+      match /comments/{commentId} {
+        allow get: if isValidId(verdictId) && isValidId(commentId);
+        allow list: if request.query.limit != null && request.query.limit <= 50;
+
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(commentId)
+          && isValidVerdictComment(incoming(), verdictId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.commentsCount
+             == countOrZero(get(/databases/$(database)/documents/verdicts/$(verdictId)).data, 'commentsCount') + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(commentId)
+          && existing().authorUid == request.auth.uid
+          && exists(/databases/$(database)/documents/verdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/verdicts/$(verdictId)).data.commentsCount
+             == countOrZero(get(/databases/$(database)/documents/verdicts/$(verdictId)).data, 'commentsCount') - 1;
+      }
+    }
+
+    // --- Public Trailer Verdicts (Separate collection, No PII stored) ---
+    match /trailerVerdicts/{verdictId} {
+      allow get: if isValidId(verdictId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isValidId(verdictId)
+        && isValidVerdict(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().cosigns == 0
+        && (!('likesCount' in incoming()) || incoming().likesCount == 0)
+        && (!('commentsCount' in incoming()) || incoming().commentsCount == 0)
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(verdictId)
+        && isValidVerdict(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['cosigns'])
+            && (isAtomicTrailerCosignAdd(verdictId) || isAtomicTrailerCosignRemove(verdictId)))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && (isAtomicTrailerLikeAdd(verdictId) || isAtomicTrailerLikeRemove(verdictId)))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount'])
+            && isAtomicCommentDelta())
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(verdictId)
+        && existing().authorUid == request.auth.uid;
+
       match /cosigns/{userId} {
         allow get: if isSignedIn()
           && isValidId(verdictId)
@@ -231,6 +410,104 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.cosigns
              == get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.cosigns - 1;
       }
+
+      match /likes/{userId} {
+        allow get: if isSignedIn()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && isValidVerdictLike(incoming(), verdictId, userId)
+          && exists(/databases/$(database)/documents/trailerVerdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.likesCount
+             == countOrZero(get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data, 'likesCount') + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/trailerVerdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.likesCount
+             == countOrZero(get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data, 'likesCount') - 1;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(verdictId) && isValidId(commentId);
+        allow list: if request.query.limit != null && request.query.limit <= 50;
+
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(commentId)
+          && isValidVerdictComment(incoming(), verdictId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/trailerVerdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.commentsCount
+             == countOrZero(get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data, 'commentsCount') + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(commentId)
+          && existing().authorUid == request.auth.uid
+          && exists(/databases/$(database)/documents/trailerVerdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.commentsCount
+             == countOrZero(get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data, 'commentsCount') - 1;
+      }
+    }
+
+    // --- Private Author Notifications (Likes & Comments Inbox, No PII) ---
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn()
+        && isValidId(notificationId)
+        && existing().recipientUid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && request.query.limit != null
+        && request.query.limit <= 50;
+
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().recipientUid != request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && exists(verdictDocPath(incoming().verdictCollection, incoming().verdictId))
+        && get(verdictDocPath(incoming().verdictCollection, incoming().verdictId)).data.authorUid
+           == incoming().recipientUid
+        && (
+          (incoming().type == 'like'
+            && !exists(verdictLikeDocPath(incoming().verdictCollection, incoming().verdictId, request.auth.uid))
+            && existsAfter(verdictLikeDocPath(incoming().verdictCollection, incoming().verdictId, request.auth.uid)))
+          || (incoming().type == 'comment'
+            && getAfter(verdictDocPath(incoming().verdictCollection, incoming().verdictId)).data.commentsCount
+               == countOrZero(get(verdictDocPath(incoming().verdictCollection, incoming().verdictId)).data, 'commentsCount') + 1)
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && existing().recipientUid == request.auth.uid
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().senderUid == existing().senderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && incoming().read == true;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(notificationId)
+        && existing().recipientUid == request.auth.uid;
     }
 
     // --- Public Showdown Poll: Dr. Doom vs. Thor (/polls/doom_vs_thor) ---
@@ -284,7 +561,6 @@ service cloud.firestore {
     function isValidAtomicPollUpdate(pollId) {
       let vid = incoming().lastVoterId;
       return (
-        // New vote (no existing vote doc for this browser token)
         !exists(pollVotePath(pollId, vid))
         && existsAfter(pollVotePath(pollId, vid))
         && getAfter(pollVotePath(pollId, vid)).data.voterId == vid
@@ -297,7 +573,6 @@ service cloud.firestore {
             && incoming().thorVotes == existing().thorVotes)
         )
       ) || (
-        // Switching existing vote atomically for this browser token
         exists(pollVotePath(pollId, vid))
         && existsAfter(pollVotePath(pollId, vid))
         && getAfter(pollVotePath(pollId, vid)).data.voterId == vid

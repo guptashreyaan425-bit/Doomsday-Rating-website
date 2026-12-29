@@ -44,6 +44,25 @@ export const VERDICT_CONSTRAINTS = {
   listLimit: 50,
 } as const;
 
+export const INTERACTION_CONSTRAINTS = {
+  commentMinLength: 1,
+  commentMaxLength: 400,
+  commentListLimit: 50,
+  notificationSnippetMaxLength: 120,
+  notificationCommentMaxLength: 300,
+  notificationListLimit: 40,
+} as const;
+
+export function buildPublicHandle(user: User): string {
+  const raw =
+    user.displayName?.trim() ||
+    user.email?.split('@')[0]?.trim() ||
+    'viewer';
+  const cleaned = raw.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, VERDICT_CONSTRAINTS.handleMaxLength - 1);
+  const safe = cleaned.length >= 1 ? cleaned : 'viewer';
+  return `@${safe}`;
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

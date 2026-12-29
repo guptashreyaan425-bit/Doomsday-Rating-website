@@ -23,8 +23,12 @@ interface TrailerSectionProps {
   filter: FilterMode;
   onFilterChange: (mode: FilterMode) => void;
   votedIds: string[];
+  likedIds: string[];
   onAddReview: (review: NewReviewInput) => Promise<void>;
   onToggleCosign: (id: string) => void;
+  onToggleLike: (review: Review) => void;
+  onAddComment: (review: Review, body: string) => Promise<void>;
+  onDeleteComment: (reviewId: string, commentId: string) => Promise<void>;
   onDeleteReview: (id: string) => void;
   isLoading: boolean;
   loadError: string | null;
@@ -47,8 +51,12 @@ export function TrailerSection({
   filter,
   onFilterChange,
   votedIds,
+  likedIds,
   onAddReview,
   onToggleCosign,
+  onToggleLike,
+  onAddComment,
+  onDeleteComment,
   onDeleteReview,
   isLoading,
   loadError,
@@ -251,6 +259,7 @@ export function TrailerSection({
 
           <div id="trailer-feed" className="lg:col-span-7 flex flex-col gap-gutter-lg scroll-mt-24">
             <CommunityFeed
+              collectionName="trailerVerdicts"
               heading="Trailer Verdicts"
               subtitle="Dedicated reactions and hype scores just for the official trailer."
               loadingText="Loading trailer verdicts..."
@@ -261,8 +270,14 @@ export function TrailerSection({
               filter={filter}
               onFilterChange={onFilterChange}
               votedIds={votedIds}
+              likedIds={likedIds}
+              user={user}
               currentUserUid={user?.uid ?? null}
+              onSignIn={onSignIn}
               onToggleCosign={onToggleCosign}
+              onToggleLike={onToggleLike}
+              onAddComment={onAddComment}
+              onDeleteComment={onDeleteComment}
               onDeleteReview={onDeleteReview}
               isLoading={isLoading}
               loadError={loadError}

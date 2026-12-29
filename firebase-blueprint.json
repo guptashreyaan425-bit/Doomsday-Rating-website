@@ -41,6 +41,14 @@
           "type": "number",
           "description": "Total number of co-sign votes from verified users."
         },
+        "likesCount": {
+          "type": "number",
+          "description": "Optional total number of likes from verified users (defaults to 0)."
+        },
+        "commentsCount": {
+          "type": "number",
+          "description": "Optional total number of comments on this verdict (defaults to 0)."
+        },
         "tag": {
           "type": "string",
           "description": "Short badge label shown in card footer.",
@@ -112,6 +120,150 @@
       },
       "required": ["userId", "verdictId", "createdAt"]
     },
+    "VerdictLike": {
+      "title": "VerdictLike",
+      "description": "Per-user like marker stored under a verdict to prevent duplicate likes and enforce atomic likesCount sync.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the liker; must match document ID and request.auth.uid.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verdictId": {
+          "type": "string",
+          "description": "Parent verdict document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned like timestamp (request.time)."
+        }
+      },
+      "required": ["userId", "verdictId", "createdAt"]
+    },
+    "VerdictComment": {
+      "title": "VerdictComment",
+      "description": "Public comment posted on a movie or trailer verdict. Contains no PII (no email, phone, or address).",
+      "type": "object",
+      "properties": {
+        "verdictId": {
+          "type": "string",
+          "description": "Parent verdict document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the commenter.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "description": "Public display handle prefixed with @.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^@[a-zA-Z0-9._-]+$"
+        },
+        "body": {
+          "type": "string",
+          "description": "Comment message text.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (request.time)."
+        }
+      },
+      "required": ["verdictId", "authorUid", "handle", "body", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Private notification sent to a verdict author when another verified user likes or comments on their verdict. Contains no PII.",
+      "type": "object",
+      "properties": {
+        "recipientUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the verdict author receiving the alert.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who liked or commented.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderHandle": {
+          "type": "string",
+          "description": "Public @handle of the sender.",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^@[a-zA-Z0-9._-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Interaction type.",
+          "enum": ["like", "comment"]
+        },
+        "verdictCollection": {
+          "type": "string",
+          "description": "Collection storing the target verdict.",
+          "enum": ["verdicts", "trailerVerdicts"]
+        },
+        "verdictId": {
+          "type": "string",
+          "description": "Document ID of the target verdict.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verdictSnippet": {
+          "type": "string",
+          "description": "Short preview of the target verdict.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "commentText": {
+          "type": "string",
+          "description": "Comment text preview (empty string for likes).",
+          "maxLength": 300
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the recipient has read this notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp (request.time)."
+        }
+      },
+      "required": [
+        "recipientUid",
+        "senderUid",
+        "senderHandle",
+        "type",
+        "verdictCollection",
+        "verdictId",
+        "verdictSnippet",
+        "commentText",
+        "read",
+        "createdAt"
+      ]
+    },
     "Poll": {
       "title": "Poll",
       "description": "Aggregate public vote counts for the Dr. Doom vs. Thor showdown poll.",
@@ -169,11 +321,19 @@
   "firestore": {
     "/verdicts/{verdictId}": {
       "schema": { "$ref": "#/entities/Verdict" },
-      "description": "Publicly readable community verdicts. Verified signed-in users can create verdicts, atomically toggle their own co-sign count via the cosigns subcollection, and delete only their own verdicts."
+      "description": "Publicly readable community verdicts. Verified signed-in users can create verdicts, atomically toggle their own co-sign or like counts, increment/decrement commentsCount via comments subcollection, and delete only their own verdicts."
     },
     "/verdicts/{verdictId}/cosigns/{userId}": {
       "schema": { "$ref": "#/entities/Cosign" },
       "description": "Individual user co-sign vote marker synced atomically with the parent verdict's cosigns counter."
+    },
+    "/verdicts/{verdictId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/VerdictLike" },
+      "description": "Individual user like marker synced atomically with the parent verdict's likesCount counter."
+    },
+    "/verdicts/{verdictId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/VerdictComment" },
+      "description": "Public comments on a movie verdict; verified users create/delete their own comments atomically with commentsCount."
     },
     "/trailerVerdicts/{verdictId}": {
       "schema": { "$ref": "#/entities/Verdict" },
@@ -182,6 +342,18 @@
     "/trailerVerdicts/{verdictId}/cosigns/{userId}": {
       "schema": { "$ref": "#/entities/Cosign" },
       "description": "Individual user co-sign vote marker synced atomically with the parent trailer verdict's cosigns counter."
+    },
+    "/trailerVerdicts/{verdictId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/VerdictLike" },
+      "description": "Individual user like marker synced atomically with the parent trailer verdict's likesCount counter."
+    },
+    "/trailerVerdicts/{verdictId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/VerdictComment" },
+      "description": "Public comments on a trailer verdict; verified users create/delete their own comments atomically with commentsCount."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Private recipient-only notifications sent when another verified user likes or comments on a user's verdict."
     },
     "/polls/{pollId}": {
       "schema": { "$ref": "#/entities/Poll" },
