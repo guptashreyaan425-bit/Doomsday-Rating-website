@@ -19,6 +19,20 @@ export const QUICK_WISHES: { label: string; value: string }[] = [
   { label: '+ Battleworld Tease', value: 'Secret Wars Battleworld tease' },
 ];
 
+export const TRAILER_VERDICT_LABELS: Record<number, string> = {
+  1: 'TRAILER: SKIPPABLE TEASER',
+  2: 'TRAILER: NEEDS MORE DOOM',
+  3: 'TRAILER: SOLID FIRST LOOK',
+  4: 'TRAILER: HYPE LEVELS RISING',
+  5: 'TRAILER: CHILLS ALL OVER',
+};
+
+export const TRAILER_QUICK_WISHES: { label: string; value: string }[] = [
+  { label: '+ More Doom Dialogue', value: 'More Doctor Doom dialogue in trailer 2' },
+  { label: '+ Full Mask Close-Up', value: 'Full armor and mask close-up reveal' },
+  { label: '+ Bigger Clash Tease', value: 'Bigger Avengers vs Doom clash tease' },
+];
+
 export const INITIAL_REVIEWS: Review[] = [
   {
     id: 'seed-zuri',

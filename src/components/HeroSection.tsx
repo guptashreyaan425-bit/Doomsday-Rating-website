@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Star, Zap } from 'lucide-react';
+import { Play, Star, Zap } from 'lucide-react';
 import { HERO_IMAGE_URL } from '../data/seed';
 
 interface HeroSectionProps {
@@ -118,7 +118,15 @@ export function HeroSection({
               className="inline-flex items-center justify-center gap-gutter-sm bg-emerald-bright text-on-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-lg py-gutter-md rounded-sm font-label text-label-lg uppercase tracking-wider shadow-[0_0_24px_rgba(34,181,107,0.35),4px_4px_0px_#C4CBD2] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[0_0_32px_rgba(34,181,107,0.5),6px_6px_0px_#C4CBD2] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-transform duration-snap ease-snap whitespace-nowrap"
             >
               <Star className="w-5 h-5 fill-current" aria-hidden="true" />
-              <span>Rate Doomsday</span>
+              <span>Rate Movie</span>
+            </a>
+
+            <a
+              href="#trailer"
+              className="inline-flex items-center justify-center gap-gutter-sm bg-doom-green text-on-doom-green border-2 border-emerald-bright px-gutter-lg py-gutter-md rounded-sm font-label text-label-lg uppercase tracking-wider shadow-[4px_4px_0px_#C4CBD2] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#C4CBD2] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-transform duration-snap ease-snap whitespace-nowrap"
+            >
+              <Play className="w-5 h-5 fill-current" aria-hidden="true" />
+              <span>Watch &amp; Rate Trailer</span>
             </a>
 
             <a

@@ -3,6 +3,12 @@ import { Eye, EyeOff, RotateCw, Sparkles, Trash2, User, Zap } from 'lucide-react
 import type { FilterMode, Review } from '../types';
 
 interface CommunityFeedProps {
+  heading?: string;
+  subtitle?: string;
+  loadingText?: string;
+  emptyTitle?: string;
+  emptySubtitle?: string;
+  wishPrefix?: string;
   reviews: Review[];
   filter: FilterMode;
   onFilterChange: (mode: FilterMode) => void;
@@ -25,6 +31,12 @@ const FILTERS: { mode: FilterMode; label: string; hoverClass: string }[] = [
 ];
 
 export function CommunityFeed({
+  heading = 'Movie Verdicts',
+  subtitle = 'Live theater takes, star ratings, and multiverse wishlists for the movie.',
+  loadingText = 'Loading movie verdicts...',
+  emptyTitle = 'No movie verdicts published yet',
+  emptySubtitle = 'Be the first to drop a rating and wish for Avengers: Doomsday.',
+  wishPrefix = 'WISHLIST',
   reviews,
   filter,
   onFilterChange,
@@ -64,10 +76,10 @@ export function CommunityFeed({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md border-b-2 border-metallic-border pb-gutter-md">
         <div>
           <h2 className="font-headline text-headline-lg text-dark-on-surface uppercase">
-            Community Verdicts
+            {heading}
           </h2>
           <p className="font-body text-body-md text-dark-on-surface-variant">
-            Live takes, theater energy, and multiverse wishlists from the squad.
+            {subtitle}
           </p>
         </div>
 
@@ -132,17 +144,17 @@ export function CommunityFeed({
         {isLoading ? (
           <div className="bg-metallic-grey border-2 border-metallic-border rounded-md p-gutter-xl text-center">
             <p className="font-label text-label-md text-emerald-bright uppercase">
-              Loading community verdicts...
+              {loadingText}
             </p>
           </div>
         ) : filteredReviews.length === 0 ? (
           <div className="bg-metallic-grey border-2 border-metallic-border rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-sm shadow-[4px_4px_0px_#0B4F2E]">
             <p className="font-headline text-title-lg text-dark-on-surface uppercase">
-              {reviews.length === 0 ? 'No verdicts published yet' : 'No verdicts match this filter'}
+              {reviews.length === 0 ? emptyTitle : 'No verdicts match this filter'}
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
               {reviews.length === 0
-                ? 'Be the first to drop a rating and wish for Avengers: Doomsday.'
+                ? emptySubtitle
                 : 'Switch filters or drop your own take to start the thread.'}
             </p>
             {reviews.length > 0 && (
@@ -259,7 +271,7 @@ export function CommunityFeed({
                   <div className="bg-dark-surface-container-lowest border border-leather-gold rounded-sm px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
                     <Sparkles className="w-4 h-4 text-dark-secondary shrink-0" aria-hidden="true" />
                     <p className="font-label text-label-sm text-dark-secondary uppercase">
-                      WISHLIST: {review.wishlist}
+                      {wishPrefix}: {review.wishlist}
                     </p>
                   </div>
                 )}

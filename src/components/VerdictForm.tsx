@@ -13,6 +13,21 @@ export interface NewReviewInput {
 }
 
 interface VerdictFormProps {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  badgeText?: string;
+  ratingHeading?: string;
+  verdictLabels?: Record<number, string>;
+  feedbackLabel?: string;
+  feedbackPlaceholder?: string;
+  wishLabel?: string;
+  wishPlaceholder?: string;
+  wishHint?: string;
+  quickWishes?: { label: string; value: string }[];
+  submitLabel?: string;
+  submittingLabel?: string;
+  successMessage?: string;
   user: User | null;
   authReady: boolean;
   isSigningIn: boolean;
@@ -40,6 +55,21 @@ function GoogleIcon() {
 }
 
 export function VerdictForm({
+  id = 'rate-form',
+  title = 'Drop Your Movie Verdict',
+  subtitle = 'Lock in your star rating, hot take, and Doomsday wishlist.',
+  badgeText = 'MOVIE FEED',
+  ratingHeading = 'Your Doom Rating',
+  verdictLabels = VERDICT_LABELS,
+  feedbackLabel = 'Movie Feedback',
+  feedbackPlaceholder = 'How did RDJ as Doctor Doom hit? Drop your honest theater reaction...',
+  wishLabel = 'Doomsday Wishlist',
+  wishPlaceholder = 'e.g. God Emperor Doom white suit reveal',
+  wishHint = 'Tap a sticker below or write your own scene wish',
+  quickWishes = QUICK_WISHES,
+  submitLabel = 'Post Movie Verdict',
+  submittingLabel = 'Posting Verdict...',
+  successMessage = 'Movie verdict published live!',
   user,
   authReady,
   isSigningIn,
@@ -144,20 +174,23 @@ export function VerdictForm({
     }
   };
 
+  const handleHintId = `${id}-handle-hint`;
+  const wishHintId = `${id}-wishlist-hint`;
+
   return (
-    <div id="rate-form" className="lg:col-span-5 lg:sticky lg:top-24">
+    <div id={id} className="lg:col-span-5 lg:sticky lg:top-24 scroll-mt-24">
       <div className="bg-gradient-to-b from-metallic-grey via-dark-surface-container to-dark-surface-container-lowest text-on-metallic-grey border-2 border-metallic-border rounded-md p-gutter-lg shadow-[0_20px_48px_rgba(0,0,0,0.85),6px_6px_0px_#0B4F2E] flex flex-col gap-gutter-lg">
         <div className="flex items-start justify-between gap-gutter-md border-b border-metallic-border pb-gutter-md">
           <div>
             <h2 className="font-headline text-headline-md text-on-metallic-grey uppercase">
-              Drop Your Verdict
+              {title}
             </h2>
             <p className="font-body text-body-md text-dark-on-surface-variant">
-              Lock in your star rating, hot take, and Doomsday wishlist.
+              {subtitle}
             </p>
           </div>
           <span className="bg-leather-brown text-on-leather-brown border-2 border-dark-surface-container-lowest px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm uppercase -rotate-2 shrink-0 whitespace-nowrap">
-            LIVE FEED
+            {badgeText}
           </span>
         </div>
 
@@ -218,7 +251,7 @@ export function VerdictForm({
           <div className="bg-dark-surface-container-lowest border-2 border-emerald-bright rounded-sm p-gutter-md flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="font-label text-label-md text-emerald-bright uppercase">
-                Your Doom Rating
+                {ratingHeading}
               </span>
               <span className="font-label text-label-md bg-doom-green text-on-doom-green border border-emerald-bright px-gutter-sm py-gutter-xs rounded-full tabular-nums">
                 {selectedRating.toFixed(1)} / 5.0
@@ -259,7 +292,7 @@ export function VerdictForm({
             </div>
 
             <p className="font-label text-label-sm text-dark-secondary uppercase tracking-wider">
-              {VERDICT_LABELS[selectedRating]}
+              {verdictLabels[selectedRating]}
             </p>
           </div>
 
@@ -275,18 +308,18 @@ export function VerdictForm({
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
               placeholder="@doom_enjoyer"
-              aria-describedby="input-handle-hint"
+              aria-describedby={handleHintId}
               className="w-full bg-dark-surface-container-lowest text-dark-on-surface placeholder-dark-on-surface-variant border-2 border-metallic-border rounded-sm px-gutter-md py-gutter-sm font-body text-body-md focus:border-emerald-bright focus:ring-0 focus:outline-none transition-colors duration-snap ease-snap"
             />
-            <span id="input-handle-hint" className="font-label text-label-sm text-dark-on-surface-variant">
-              Displayed on your community verdict card
+            <span id={handleHintId} className="font-label text-label-sm text-dark-on-surface-variant">
+              Displayed on your verdict card
             </span>
           </label>
 
-          {/* Movie Feedback Textarea */}
+          {/* Feedback Textarea */}
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-emerald-bright uppercase">
-              Movie Feedback
+              {feedbackLabel}
             </span>
             <textarea
               rows={3}
@@ -294,7 +327,7 @@ export function VerdictForm({
               maxLength={VERDICT_CONSTRAINTS.bodyMaxLength}
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
-              placeholder="How did RDJ as Doctor Doom hit? Drop your honest theater reaction..."
+              placeholder={feedbackPlaceholder}
               className="w-full bg-dark-surface-container-lowest text-dark-on-surface placeholder-dark-on-surface-variant border-2 border-metallic-border rounded-sm px-gutter-md py-gutter-sm font-body text-body-md focus:border-emerald-bright focus:ring-0 focus:outline-none transition-colors duration-snap ease-snap resize-y"
             />
           </label>
@@ -303,7 +336,7 @@ export function VerdictForm({
           <div className="flex flex-col gap-gutter-sm">
             <label className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-md text-dark-secondary uppercase">
-                Doomsday Wishlist
+                {wishLabel}
               </span>
               <div className="relative flex items-center">
                 <Sparkles
@@ -316,22 +349,22 @@ export function VerdictForm({
                   maxLength={VERDICT_CONSTRAINTS.wishlistMaxLength}
                   value={wishlist}
                   onChange={(e) => setWishlist(e.target.value)}
-                  placeholder="e.g. God Emperor Doom white suit reveal"
-                  aria-describedby="input-wishlist-hint"
+                  placeholder={wishPlaceholder}
+                  aria-describedby={wishHintId}
                   className="w-full bg-dark-surface-container-lowest text-dark-on-surface placeholder-dark-on-surface-variant border-2 border-metallic-border rounded-sm pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-leather-gold focus:ring-0 focus:outline-none transition-colors duration-snap ease-snap"
                 />
               </div>
               <span
-                id="input-wishlist-hint"
+                id={wishHintId}
                 className="font-label text-label-sm text-dark-on-surface-variant"
               >
-                Tap a sticker below or write your own scene wish
+                {wishHint}
               </span>
             </label>
 
             {/* Quick Wishlist Chips */}
             <div className="flex flex-wrap gap-gutter-xs">
-              {QUICK_WISHES.map((chip) => (
+              {quickWishes.map((chip) => (
                 <button
                   key={chip.value}
                   type="button"
@@ -374,7 +407,7 @@ export function VerdictForm({
               ) : (
                 <Send className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>{isSubmitting ? 'Posting Verdict...' : 'Post Verdict'}</span>
+              <span>{isSubmitting ? submittingLabel : submitLabel}</span>
             </button>
           ) : (
             <button
@@ -409,7 +442,7 @@ export function VerdictForm({
               role="status"
               className="font-label text-label-md text-on-emerald-bright bg-emerald-bright border-2 border-dark-surface-container-lowest px-gutter-md py-gutter-sm rounded-sm text-center uppercase animate-card-enter"
             >
-              Verdict published live!
+              {successMessage}
             </p>
           )}
         </form>

@@ -158,5 +158,211 @@ service cloud.firestore {
              == get(/databases/$(database)/documents/verdicts/$(verdictId)).data.cosigns - 1;
       }
     }
+
+    // --- Public Trailer Verdicts (Separate collection, No PII stored) ---
+    function trailerCosignPath(verdictId, userId) {
+      return /databases/$(database)/documents/trailerVerdicts/$(verdictId)/cosigns/$(userId);
+    }
+
+    function isAtomicTrailerCosignAdd(verdictId) {
+      return !exists(trailerCosignPath(verdictId, request.auth.uid))
+        && existsAfter(trailerCosignPath(verdictId, request.auth.uid))
+        && incoming().cosigns == existing().cosigns + 1;
+    }
+
+    function isAtomicTrailerCosignRemove(verdictId) {
+      return exists(trailerCosignPath(verdictId, request.auth.uid))
+        && !existsAfter(trailerCosignPath(verdictId, request.auth.uid))
+        && incoming().cosigns == existing().cosigns - 1;
+    }
+
+    match /trailerVerdicts/{verdictId} {
+      // Public read for all visitors; list queries must be bounded with limit(<= 100)
+      allow get: if isValidId(verdictId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      // Verified signed-in users can publish their own trailer verdict with cosigns == 0 and server time
+      allow create: if isVerifiedUser()
+        && isValidId(verdictId)
+        && isValidVerdict(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().cosigns == 0
+        && incoming().createdAt == request.time;
+
+      // Action-based update: only atomic +1/-1 cosign count toggle is allowed
+      allow update: if isVerifiedUser()
+        && isValidId(verdictId)
+        && isValidVerdict(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['cosigns'])
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && (isAtomicTrailerCosignAdd(verdictId) || isAtomicTrailerCosignRemove(verdictId));
+
+      // Only the author can delete their own trailer verdict
+      allow delete: if isVerifiedUser()
+        && isValidId(verdictId)
+        && existing().authorUid == request.auth.uid;
+
+      // --- Master-Gated Co-sign Vote Markers for Trailer Verdicts ---
+      match /cosigns/{userId} {
+        allow get: if isSignedIn()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && isValidCosign(incoming(), verdictId, userId)
+          && exists(/databases/$(database)/documents/trailerVerdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.cosigns
+             == get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.cosigns + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(verdictId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/trailerVerdicts/$(verdictId))
+          && getAfter(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.cosigns
+             == get(/databases/$(database)/documents/trailerVerdicts/$(verdictId)).data.cosigns - 1;
+      }
+    }
+
+    // --- Public Showdown Poll: Dr. Doom vs. Thor (/polls/doom_vs_thor) ---
+    function isValidPoll(data) {
+      return data.keys().hasAll(['thorVotes', 'doomVotes', 'updatedAt'])
+        && data.keys().hasOnly(['thorVotes', 'doomVotes', 'updatedAt'])
+        && data.thorVotes is int
+        && data.thorVotes >= 0
+        && data.doomVotes is int
+        && data.doomVotes >= 0
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPollVote(data, userId) {
+      return data.keys().hasAll(['userId', 'choice', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'choice', 'updatedAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.choice in ['thor', 'doom']
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function pollPath(pollId) {
+      return /databases/$(database)/documents/polls/$(pollId);
+    }
+
+    function pollVotePath(pollId, userId) {
+      return /databases/$(database)/documents/polls/$(pollId)/votes/$(userId);
+    }
+
+    function isValidFirstPollCreate(pollId) {
+      return existsAfter(pollVotePath(pollId, request.auth.uid))
+        && (
+          (incoming().thorVotes == 1 && incoming().doomVotes == 0 && getAfter(pollVotePath(pollId, request.auth.uid)).data.choice == 'thor')
+          || (incoming().thorVotes == 0 && incoming().doomVotes == 1 && getAfter(pollVotePath(pollId, request.auth.uid)).data.choice == 'doom')
+        );
+    }
+
+    function isValidAtomicPollUpdate(pollId) {
+      return (
+        // New vote (no existing vote doc)
+        !exists(pollVotePath(pollId, request.auth.uid))
+        && existsAfter(pollVotePath(pollId, request.auth.uid))
+        && (
+          (getAfter(pollVotePath(pollId, request.auth.uid)).data.choice == 'thor'
+            && incoming().thorVotes == existing().thorVotes + 1
+            && incoming().doomVotes == existing().doomVotes)
+          || (getAfter(pollVotePath(pollId, request.auth.uid)).data.choice == 'doom'
+            && incoming().doomVotes == existing().doomVotes + 1
+            && incoming().thorVotes == existing().thorVotes)
+        )
+      ) || (
+        // Switching existing vote atomically
+        exists(pollVotePath(pollId, request.auth.uid))
+        && existsAfter(pollVotePath(pollId, request.auth.uid))
+        && (
+          (get(pollVotePath(pollId, request.auth.uid)).data.choice == 'thor'
+            && getAfter(pollVotePath(pollId, request.auth.uid)).data.choice == 'doom'
+            && incoming().thorVotes == existing().thorVotes - 1
+            && incoming().doomVotes == existing().doomVotes + 1)
+          || (get(pollVotePath(pollId, request.auth.uid)).data.choice == 'doom'
+            && getAfter(pollVotePath(pollId, request.auth.uid)).data.choice == 'thor'
+            && incoming().doomVotes == existing().doomVotes - 1
+            && incoming().thorVotes == existing().thorVotes + 1)
+        )
+      );
+    }
+
+    match /polls/{pollId} {
+      allow get: if pollId == 'doom_vs_thor';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && pollId == 'doom_vs_thor'
+        && isValidPoll(incoming())
+        && isValidFirstPollCreate(pollId);
+
+      allow update: if isVerifiedUser()
+        && pollId == 'doom_vs_thor'
+        && isValidPoll(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['thorVotes', 'doomVotes', 'updatedAt'])
+        && isValidAtomicPollUpdate(pollId);
+
+      allow delete: if false;
+
+      match /votes/{userId} {
+        allow get: if isSignedIn()
+          && pollId == 'doom_vs_thor'
+          && isValidId(userId)
+          && request.auth.uid == userId;
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && pollId == 'doom_vs_thor'
+          && isValidId(userId)
+          && isValidPollVote(incoming(), userId)
+          && existsAfter(pollPath(pollId))
+          && (
+            (!exists(pollPath(pollId)) && (
+              (incoming().choice == 'thor' && getAfter(pollPath(pollId)).data.thorVotes == 1 && getAfter(pollPath(pollId)).data.doomVotes == 0)
+              || (incoming().choice == 'doom' && getAfter(pollPath(pollId)).data.doomVotes == 1 && getAfter(pollPath(pollId)).data.thorVotes == 0)
+            ))
+            || (exists(pollPath(pollId)) && (
+              (incoming().choice == 'thor' && getAfter(pollPath(pollId)).data.thorVotes == get(pollPath(pollId)).data.thorVotes + 1 && getAfter(pollPath(pollId)).data.doomVotes == get(pollPath(pollId)).data.doomVotes)
+              || (incoming().choice == 'doom' && getAfter(pollPath(pollId)).data.doomVotes == get(pollPath(pollId)).data.doomVotes + 1 && getAfter(pollPath(pollId)).data.thorVotes == get(pollPath(pollId)).data.thorVotes)
+            ))
+          );
+
+        allow update: if isVerifiedUser()
+          && pollId == 'doom_vs_thor'
+          && isValidId(userId)
+          && isValidPollVote(incoming(), userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['choice', 'updatedAt'])
+          && existing().userId == request.auth.uid
+          && exists(pollPath(pollId))
+          && existsAfter(pollPath(pollId))
+          && (
+            (existing().choice == 'thor' && incoming().choice == 'doom'
+              && getAfter(pollPath(pollId)).data.thorVotes == get(pollPath(pollId)).data.thorVotes - 1
+              && getAfter(pollPath(pollId)).data.doomVotes == get(pollPath(pollId)).data.doomVotes + 1)
+            || (existing().choice == 'doom' && incoming().choice == 'thor'
+              && getAfter(pollPath(pollId)).data.doomVotes == get(pollPath(pollId)).data.doomVotes - 1
+              && getAfter(pollPath(pollId)).data.thorVotes == get(pollPath(pollId)).data.thorVotes + 1)
+          );
+
+        allow delete: if false;
+      }
+    }
   }
 }

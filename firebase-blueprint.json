@@ -111,6 +111,52 @@
         }
       },
       "required": ["userId", "verdictId", "createdAt"]
+    },
+    "Poll": {
+      "title": "Poll",
+      "description": "Aggregate public vote counts for the Dr. Doom vs. Thor showdown poll.",
+      "type": "object",
+      "properties": {
+        "thorVotes": {
+          "type": "number",
+          "description": "Total verified votes for Thor."
+        },
+        "doomVotes": {
+          "type": "number",
+          "description": "Total verified votes for Dr. Doom."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp (request.time)."
+        }
+      },
+      "required": ["thorVotes", "doomVotes", "updatedAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "Per-user choice marker enforcing one vote per user (switchable) synced atomically with aggregate poll counts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the voter.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "choice": {
+          "type": "string",
+          "description": "Selected fighter.",
+          "enum": ["thor", "doom"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned vote timestamp (request.time)."
+        }
+      },
+      "required": ["userId", "choice", "updatedAt"]
     }
   },
   "firestore": {
@@ -121,6 +167,22 @@
     "/verdicts/{verdictId}/cosigns/{userId}": {
       "schema": { "$ref": "#/entities/Cosign" },
       "description": "Individual user co-sign vote marker synced atomically with the parent verdict's cosigns counter."
+    },
+    "/trailerVerdicts/{verdictId}": {
+      "schema": { "$ref": "#/entities/Verdict" },
+      "description": "Publicly readable community verdicts specifically for the Avengers: Doomsday trailer, stored separately from movie verdicts."
+    },
+    "/trailerVerdicts/{verdictId}/cosigns/{userId}": {
+      "schema": { "$ref": "#/entities/Cosign" },
+      "description": "Individual user co-sign vote marker synced atomically with the parent trailer verdict's cosigns counter."
+    },
+    "/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/Poll" },
+      "description": "Public aggregate vote totals for the Dr. Doom vs. Thor showdown poll."
+    },
+    "/polls/{pollId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Private per-user vote marker for switching or verifying a user's single vote."
     }
   }
 }

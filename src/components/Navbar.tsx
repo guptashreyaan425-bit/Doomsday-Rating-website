@@ -9,9 +9,9 @@ export function Navbar({ totalReviews }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
+    { href: '#trailer', label: 'Trailer Verdicts' },
     { href: '#conflict-banner', label: 'The Conflict' },
-    { href: '#rate-form', label: 'Rate & Wishlist' },
-    { href: '#community-feed', label: 'Community Feed' },
+    { href: '#rate-form', label: 'Movie Verdicts' },
   ];
 
   return (
