@@ -444,6 +444,217 @@
   animation: thor-arc-pulse 5.2s ease-in-out infinite;
 }
 
+/* === SUPERHERO FIGHTING ARENA ANIMATIONS === */
+@keyframes f-idle {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-6px) scale(1.015); }
+}
+
+@keyframes f-walk-fwd {
+  0%, 100% { transform: translateX(0px) translateY(0px) rotate(1.5deg); }
+  50% { transform: translateX(10px) translateY(-8px) rotate(3deg); }
+}
+
+@keyframes f-walk-back {
+  0%, 100% { transform: translateX(0px) translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateX(-8px) translateY(-6px) rotate(-3deg); }
+}
+
+@keyframes f-walk-fwd-doom {
+  0%, 100% { transform: translateX(0px) translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateX(-10px) translateY(-8px) rotate(-3deg); }
+}
+
+@keyframes f-walk-back-doom {
+  0%, 100% { transform: translateX(0px) translateY(0px) rotate(1.5deg); }
+  50% { transform: translateX(8px) translateY(-6px) rotate(3deg); }
+}
+
+@keyframes f-punch-left {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(36px) rotate(6deg) scale(1.04); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes f-punch-right {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(-36px) rotate(-6deg) scale(1.04); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes f-heavy {
+  0% { transform: translateX(0) scale(1); }
+  25% { transform: translateX(-18px) rotate(-6deg) scale(0.98); }
+  55% { transform: translateX(52px) rotate(9deg) scale(1.08); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes f-heavy-doom {
+  0% { transform: translateX(0) scale(1); }
+  25% { transform: translateX(18px) rotate(6deg) scale(0.98); }
+  55% { transform: translateX(-52px) rotate(-9deg) scale(1.08); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes f-block {
+  0%, 100% { transform: translateX(-4px) scale(0.98); }
+  50% { transform: translateX(-8px) scale(0.99); }
+}
+
+@keyframes f-hit {
+  0% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-18px) rotate(-8deg); }
+  65% { transform: translateX(-10px) rotate(-4deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes f-hit-doom {
+  0% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(18px) rotate(8deg); }
+  65% { transform: translateX(10px) rotate(4deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes f-knockback {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(-44px) translateY(-20px) rotate(-18deg); }
+  75% { transform: translateX(-24px) translateY(0px) rotate(-7deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes f-knockback-doom {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(44px) translateY(-20px) rotate(18deg); }
+  75% { transform: translateX(24px) translateY(0px) rotate(7deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes f-dodge {
+  0% { transform: translateX(0) translateY(0); opacity: 1; }
+  40% { transform: translateX(-34px) translateY(-16px) scale(0.94); opacity: 0.45; }
+  100% { transform: translateX(0) translateY(0); opacity: 1; }
+}
+
+@keyframes f-dodge-doom {
+  0% { transform: translateX(0) translateY(0); opacity: 1; }
+  40% { transform: translateX(34px) translateY(-16px) scale(0.94); opacity: 0.45; }
+  100% { transform: translateX(0) translateY(0); opacity: 1; }
+}
+
+@keyframes f-special {
+  0% { transform: scale(1) translateY(0); }
+  30% { transform: scale(1.06) translateY(-16px); }
+  65% { transform: scale(1.1) translateX(24px) translateY(-8px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes f-special-doom {
+  0% { transform: scale(1) translateY(0); }
+  30% { transform: scale(1.06) translateY(-16px); }
+  65% { transform: scale(1.1) translateX(-24px) translateY(-8px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes f-ultimate {
+  0% { transform: scale(1) translateY(0); }
+  35% { transform: scale(1.12) translateY(-24px); }
+  70% { transform: scale(1.15) translateY(-14px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes f-victory {
+  0%, 100% { transform: translateY(0) scale(1.03); }
+  50% { transform: translateY(-14px) scale(1.07); }
+}
+
+@keyframes f-defeat {
+  0% { transform: rotate(0deg) translateY(0); opacity: 1; }
+  100% { transform: rotate(-64deg) translateY(34px) scale(0.9); opacity: 0.55; }
+}
+
+@keyframes f-defeat-doom {
+  0% { transform: rotate(0deg) translateY(0); opacity: 1; }
+  100% { transform: rotate(64deg) translateY(34px) scale(0.9); opacity: 0.55; }
+}
+
+@keyframes f-cape-sway {
+  0%, 100% { transform: skewX(0deg); }
+  50% { transform: skewX(-6deg); }
+}
+
+@keyframes f-arm-extend-right {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(34px) scaleX(1.18); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes f-arm-extend-left {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(-34px) scaleX(1.18); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes arena-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-9px, 5px, 0); }
+  36% { transform: translate3d(8px, -6px, 0); }
+  54% { transform: translate3d(-6px, -4px, 0); }
+  72% { transform: translate3d(6px, 4px, 0); }
+}
+
+@keyframes dmg-float {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.75); }
+  18% { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%, -78px) scale(0.95); }
+}
+
+@keyframes combo-slam {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.65) rotate(-4deg); }
+  22% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1.03) rotate(-1deg); }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(0.92) rotate(0deg); }
+}
+
+@keyframes rage-border {
+  0%, 100% { box-shadow: 0 32px 96px rgba(0, 0, 0, 0.95), 0 0 42px rgba(34, 181, 107, 0.35); }
+  50% { box-shadow: 0 32px 96px rgba(0, 0, 0, 0.95), 0 0 76px rgba(74, 222, 128, 0.72); }
+}
+
+.fighter-idle { animation: f-idle 2.4s ease-in-out infinite; }
+.fighter-walk-fwd { animation: f-walk-fwd 320ms ease-in-out; }
+.fighter-walk-back { animation: f-walk-back 320ms ease-in-out; }
+.fighter-walk-fwd-doom { animation: f-walk-fwd-doom 320ms ease-in-out; }
+.fighter-walk-back-doom { animation: f-walk-back-doom 320ms ease-in-out; }
+.fighter-punch-left { animation: f-punch-left 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-punch-right { animation: f-punch-right 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-heavy { animation: f-heavy 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-heavy-doom { animation: f-heavy-doom 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-block { animation: f-block 280ms ease-in-out infinite; }
+.fighter-hit { animation: f-hit 240ms ease-out; }
+.fighter-hit-doom { animation: f-hit-doom 240ms ease-out; }
+.fighter-knockback { animation: f-knockback 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fighter-knockback-doom { animation: f-knockback-doom 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fighter-dodge { animation: f-dodge 300ms ease-out; }
+.fighter-dodge-doom { animation: f-dodge-doom 300ms ease-out; }
+.fighter-special { animation: f-special 480ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-special-doom { animation: f-special-doom 480ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-ultimate { animation: f-ultimate 760ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-victory { animation: f-victory 1.2s ease-in-out infinite; }
+.fighter-defeat { animation: f-defeat 620ms ease-out forwards; }
+.fighter-defeat-doom { animation: f-defeat-doom 620ms ease-out forwards; }
+
+.fighter-cape {
+  transform-origin: center top;
+  animation: f-cape-sway 2.8s ease-in-out infinite;
+}
+.fighter-arm-strike-avenger { animation: f-arm-extend-right 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fighter-arm-strike-doom { animation: f-arm-extend-left 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+.animate-arena-shake { animation: arena-shake 240ms ease-out; }
+.animate-dmg-float { animation: dmg-float 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-combo-slam { animation: combo-slam 960ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-rage-border { animation: rage-border 1.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hit-left,
   .animate-hit-right,
@@ -457,6 +668,35 @@
   .animate-splash-pop,
   .animate-splash-progress,
   .animate-thor-arc,
+  .fighter-idle,
+  .fighter-walk-fwd,
+  .fighter-walk-back,
+  .fighter-walk-fwd-doom,
+  .fighter-walk-back-doom,
+  .fighter-punch-left,
+  .fighter-punch-right,
+  .fighter-heavy,
+  .fighter-heavy-doom,
+  .fighter-block,
+  .fighter-hit,
+  .fighter-hit-doom,
+  .fighter-knockback,
+  .fighter-knockback-doom,
+  .fighter-dodge,
+  .fighter-dodge-doom,
+  .fighter-special,
+  .fighter-special-doom,
+  .fighter-ultimate,
+  .fighter-victory,
+  .fighter-defeat,
+  .fighter-defeat-doom,
+  .fighter-cape,
+  .fighter-arm-strike-avenger,
+  .fighter-arm-strike-doom,
+  .animate-arena-shake,
+  .animate-dmg-float,
+  .animate-combo-slam,
+  .animate-rage-border,
   .cinema-sheen-layer::after {
     animation: none !important;
   }
